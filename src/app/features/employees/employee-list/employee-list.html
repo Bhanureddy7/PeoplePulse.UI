@@ -1,0 +1,246 @@
+<div class="employees-page">
+  <div class="page-header">
+    <div>
+      <h2>Employees</h2>
+      <p class="page-subtitle">Search, filter, sort, and manage employee records</p>
+    </div>
+
+    @if (canManage()) {
+      <a routerLink="/employees/new" class="btn-primary">+ Add Employee</a>
+    }
+  </div>
+
+  @if (successMessage(); as message) {
+    <div class="alert-success" role="status">
+      <span>{{ message }}</span>
+      <button type="button" class="alert-close" (click)="successMessage.set(null)" aria-label="Dismiss">
+        ×
+      </button>
+    </div>
+  }
+
+  <section class="filters-card" aria-label="Search and filter employees">
+    <div class="filters-grid">
+      <div class="filter-group filter-search">
+        <label for="employee-search">Search</label>
+        <input
+          id="employee-search"
+          type="search"
+          placeholder="Code, name, or work email..."
+          [value]="search()"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="department-filter">Department</label>
+        <select
+          id="department-filter"
+          [value]="selectedDepartmentId() ?? ''"
+          (change)="onDepartmentFilterChange($any($event.target).value)"
+        >
+          <option value="">All Departments</option>
+          @for (dept of departments(); track dept.id) {
+            <option [value]="dept.id">{{ dept.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="designation-filter">Designation</label>
+        <select
+          id="designation-filter"
+          [value]="selectedDesignationId() ?? ''"
+          (change)="onDesignationFilterChange($any($event.target).value)"
+        >
+          <option value="">All Designations</option>
+          @for (desig of designations(); track desig.id) {
+            <option [value]="desig.id">{{ desig.title }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="status-filter">Status</label>
+        <select
+          id="status-filter"
+          [value]="selectedStatus() ?? ''"
+          (change)="onStatusFilterChange($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+          @for (opt of statusOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="sort-by">Sort By</label>
+        <select
+          id="sort-by"
+          [value]="sortBy()"
+          (change)="onSortFieldChange($any($event.target).value)"
+        >
+          @for (opt of sortFieldOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="sort-order">Order</label>
+        <select
+          id="sort-order"
+          [value]="sortOrder()"
+          (change)="onSortOrderChange($any($event.target).value)"
+        >
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filters-footer">
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset Filters</button>
+    </div>
+  </section>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading employees...</span>
+    </div>
+  } @else if (errorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="btn-secondary" (click)="loadEmployees()">Retry</button>
+    </div>
+  } @else {
+    <section class="table-card">
+      @if (pagedResult().items.length === 0) {
+        <div class="empty-state">
+          <p>No employees match the current search or filter criteria.</p>
+          <button type="button" class="btn-secondary" (click)="resetFilters()">Clear Filters</button>
+        </div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('employeeCode')">
+                    Code {{ getSortIndicator('employeeCode') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('firstName')">
+                    First Name {{ getSortIndicator('firstName') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('lastName')">
+                    Last Name {{ getSortIndicator('lastName') }}
+                  </button>
+                </th>
+                <th>Work Email</th>
+                <th>Department</th>
+                <th>Designation</th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('dateOfJoining')">
+                    Joining Date {{ getSortIndicator('dateOfJoining') }}
+                  </button>
+                </th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of pagedResult().items; track emp.id) {
+                <tr>
+                  <td><span class="code-pill">{{ emp.employeeCode }}</span></td>
+                  <td class="cell-strong">{{ emp.firstName }}</td>
+                  <td class="cell-strong">{{ emp.lastName }}</td>
+                  <td>{{ emp.workEmail }}</td>
+                  <td>{{ emp.departmentName || '-' }}</td>
+                  <td>{{ emp.designationTitle || '-' }}</td>
+                  <td>{{ emp.dateOfJoining | date: 'mediumDate' }}</td>
+                  <td>
+                    <span class="status-badge" [class]="getStatusClass(emp.status)">
+                      {{ formatStatus(emp.status) }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <a [routerLink]="['/employees', emp.id]" class="action-link">View</a>
+                      @if (canManage()) {
+                        <a [routerLink]="['/employees', emp.id, 'edit']" class="action-link">Edit</a>
+                        <button
+                          type="button"
+                          class="action-delete"
+                          (click)="openDeleteDialog(emp)"
+                        >
+                          Delete
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="pagination-bar">
+          <div class="pagination-info">
+            Total: <strong>{{ pagedResult().totalCount }}</strong> employee(s) ·
+            Page <strong>{{ pagedResult().pageNumber }}</strong> of
+            <strong>{{ pagedResult().totalPages || 1 }}</strong>
+          </div>
+
+          <div class="pagination-controls">
+            <label class="page-size-label">
+              Rows:
+              <select
+                [value]="pageSize()"
+                (change)="onPageSizeChange($any($event.target).value)"
+                aria-label="Rows per page"
+              >
+                @for (size of pageSizeOptions; track size) {
+                  <option [value]="size">{{ size }}</option>
+                }
+              </select>
+            </label>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasPreviousPage"
+              (click)="goToPage(pagedResult().pageNumber - 1)"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasNextPage"
+              (click)="goToPage(pagedResult().pageNumber + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </footer>
+      }
+    </section>
+  }
+
+  <app-confirm-dialog
+    [isOpen]="employeeToDelete() !== null"
+    title="Delete Employee"
+    [message]="deleteConfirmationMessage()"
+    confirmLabel="Delete"
+    [isProcessing]="isDeleting()"
+    [errorMessage]="deleteErrorMessage()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteDialog()"
+  />
+</div>

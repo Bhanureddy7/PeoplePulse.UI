@@ -1,0 +1,11 @@
+.form-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 720px;
+}
+
+.form-field-checkbox {
+  justify-content: flex-end;
+  padding-bottom: 0.45rem;
+}

@@ -1,0 +1,241 @@
+<div class="form-page">
+  <div class="page-header">
+    <div>
+      <h2>{{ isEditMode() ? 'Edit Employee' : 'Add Employee' }}</h2>
+      <p class="page-subtitle">
+        {{ isEditMode() ? 'Update employee profile and assignments' : 'Create a new employee record' }}
+      </p>
+    </div>
+
+    <a [routerLink]="isEditMode() ? ['/employees', employeeId()] : ['/employees']" class="btn-secondary">
+      Cancel
+    </a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading employee form...</span>
+    </div>
+  } @else if (loadErrorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <a routerLink="/employees" class="btn-secondary">Back to Employees</a>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="form-card">
+      @if (submitErrorMessage(); as error) {
+        <div class="alert-error" role="alert">{{ error }}</div>
+      }
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="employeeCode">Employee Code *</label>
+          <input
+            id="employeeCode"
+            type="text"
+            formControlName="employeeCode"
+            placeholder="EMP001"
+            [class.input-invalid]="isFieldInvalid('employeeCode')"
+          />
+          @if (isFieldInvalid('employeeCode')) {
+            <span class="field-error">
+              @if (form.controls.employeeCode.hasError('required')) {
+                Employee code is required.
+              } @else if (form.controls.employeeCode.hasError('maxlength')) {
+                Employee code cannot exceed 20 characters.
+              }
+            </span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="workEmail">Work Email *</label>
+          <input
+            id="workEmail"
+            type="email"
+            formControlName="workEmail"
+            placeholder="name@company.com"
+            [class.input-invalid]="isFieldInvalid('workEmail')"
+          />
+          @if (isFieldInvalid('workEmail')) {
+            <span class="field-error">
+              @if (form.controls.workEmail.hasError('required')) {
+                Work email is required.
+              } @else if (form.controls.workEmail.hasError('email')) {
+                Work email format is invalid.
+              } @else if (form.controls.workEmail.hasError('maxlength')) {
+                Work email cannot exceed 256 characters.
+              }
+            </span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="firstName">First Name *</label>
+          <input
+            id="firstName"
+            type="text"
+            formControlName="firstName"
+            [class.input-invalid]="isFieldInvalid('firstName')"
+          />
+          @if (isFieldInvalid('firstName')) {
+            <span class="field-error">
+              @if (form.controls.firstName.hasError('required')) {
+                First name is required.
+              } @else if (form.controls.firstName.hasError('maxlength')) {
+                First name cannot exceed 100 characters.
+              }
+            </span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="lastName">Last Name *</label>
+          <input
+            id="lastName"
+            type="text"
+            formControlName="lastName"
+            [class.input-invalid]="isFieldInvalid('lastName')"
+          />
+          @if (isFieldInvalid('lastName')) {
+            <span class="field-error">
+              @if (form.controls.lastName.hasError('required')) {
+                Last name is required.
+              } @else if (form.controls.lastName.hasError('maxlength')) {
+                Last name cannot exceed 100 characters.
+              }
+            </span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="phoneNumber">Phone Number</label>
+          <input
+            id="phoneNumber"
+            type="tel"
+            formControlName="phoneNumber"
+            placeholder="+1-555-0100"
+            [class.input-invalid]="isFieldInvalid('phoneNumber')"
+          />
+          @if (isFieldInvalid('phoneNumber')) {
+            <span class="field-error">Phone number cannot exceed 20 characters.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="status">Status *</label>
+          <select id="status" formControlName="status">
+            @for (opt of statusOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="departmentId">Department *</label>
+          <select
+            id="departmentId"
+            formControlName="departmentId"
+            [class.input-invalid]="isFieldInvalid('departmentId')"
+          >
+            <option value="">Select a department</option>
+            @for (dept of departments(); track dept.id) {
+              <option
+                [value]="dept.id"
+                [disabled]="!dept.isActive && dept.id !== existingDepartmentId()"
+              >
+                {{ dept.name }}{{ dept.isActive ? '' : ' (Inactive)' }}
+              </option>
+            }
+          </select>
+          @if (isFieldInvalid('departmentId')) {
+            <span class="field-error">Department is required.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="designationId">Designation *</label>
+          <select
+            id="designationId"
+            formControlName="designationId"
+            [class.input-invalid]="isFieldInvalid('designationId')"
+          >
+            <option value="">Select a designation</option>
+            @for (desig of designations(); track desig.id) {
+              <option
+                [value]="desig.id"
+                [disabled]="!desig.isActive && desig.id !== existingDesignationId()"
+              >
+                {{ desig.title }}{{ desig.isActive ? '' : ' (Inactive)' }}
+              </option>
+            }
+          </select>
+          @if (isFieldInvalid('designationId')) {
+            <span class="field-error">Designation is required.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="dateOfJoining">Date of Joining *</label>
+          <input
+            id="dateOfJoining"
+            type="date"
+            formControlName="dateOfJoining"
+            [class.input-invalid]="isFieldInvalid('dateOfJoining')"
+          />
+          @if (isFieldInvalid('dateOfJoining')) {
+            <span class="field-error">Date of joining is required.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="dateOfBirth">Date of Birth</label>
+          <input
+            id="dateOfBirth"
+            type="date"
+            formControlName="dateOfBirth"
+            [class.input-invalid]="
+              form.hasError('dobNotInPast') || form.hasError('dobAfterJoining')
+            "
+          />
+          @if (form.hasError('dobNotInPast') && (form.controls.dateOfBirth.touched || form.controls.dateOfBirth.dirty)) {
+            <span class="field-error">Date of birth must be earlier than today.</span>
+          } @else if (form.hasError('dobAfterJoining') && (form.controls.dateOfBirth.touched || form.controls.dateOfJoining.touched)) {
+            <span class="field-error">Date of birth must be earlier than date of joining.</span>
+          }
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="managerId">Manager (Optional)</label>
+          <select id="managerId" formControlName="managerId">
+            <option value="">No Manager</option>
+            @for (mgr of managers(); track mgr.id) {
+              <option [value]="mgr.id">
+                {{ mgr.firstName }} {{ mgr.lastName }} ({{ mgr.employeeCode }})
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a
+          [routerLink]="isEditMode() ? ['/employees', employeeId()] : ['/employees']"
+          class="btn-secondary"
+        >
+          Cancel
+        </a>
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting()">
+          {{
+            isSubmitting()
+              ? 'Saving...'
+              : isEditMode()
+                ? 'Update Employee'
+                : 'Create Employee'
+          }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

@@ -1,0 +1,376 @@
+<div class="leaves-page">
+  <div class="page-header">
+    <div>
+      <h2>Team Leaves</h2>
+      <p class="page-subtitle">Review direct reports' pending requests and monitor your team's leave history</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="isLoading()"
+        (click)="loadTeamLeaves()"
+      >
+        {{ isLoading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
+  </div>
+
+  @if (successMessage(); as message) {
+    <div class="alert-success" role="status">
+      <span>{{ message }}</span>
+      <button
+        type="button"
+        class="alert-close"
+        (click)="successMessage.set(null)"
+        aria-label="Dismiss notification"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  <section class="filters-card" aria-label="Filter team leave requests">
+    <div class="team-filters-grid">
+      <div class="filter-group filter-search">
+        <label for="team-leave-search">Search Employee</label>
+        <input
+          id="team-leave-search"
+          type="search"
+          placeholder="Employee name or code..."
+          [value]="search()"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="team-leave-status">Status</label>
+        <select
+          id="team-leave-status"
+          [value]="selectedStatus() ?? ''"
+          (change)="onStatusFilterChange($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+          @for (opt of statusOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="team-leave-type">Leave Type</label>
+        <select
+          id="team-leave-type"
+          [value]="selectedLeaveType() ?? ''"
+          (change)="onLeaveTypeFilterChange($any($event.target).value)"
+        >
+          <option value="">All Types</option>
+          @for (opt of leaveTypeOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="team-sort-by">Sort By</label>
+        <select
+          id="team-sort-by"
+          [value]="sortBy()"
+          (change)="onSortFieldChange($any($event.target).value)"
+        >
+          @for (opt of sortFieldOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="team-sort-order">Order</label>
+        <select
+          id="team-sort-order"
+          [value]="sortOrder()"
+          (change)="onSortOrderChange($any($event.target).value)"
+        >
+          <option value="desc">Newest First</option>
+          <option value="asc">Oldest First</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filters-footer">
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset Filters</button>
+    </div>
+  </section>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading team leave requests...</span>
+    </div>
+  } @else if (errorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="btn-secondary" (click)="loadTeamLeaves()">Retry</button>
+    </div>
+  } @else {
+    <section class="table-card">
+      @if (pagedResult().items.length === 0) {
+        <div class="empty-state">
+          <p>No team leave requests match the current filters.</p>
+          @if (search() || selectedStatus() || selectedLeaveType()) {
+            <button type="button" class="btn-secondary" (click)="resetFilters()">Clear Filters</button>
+          }
+        </div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Department &amp; Designation</th>
+                <th>Leave Type</th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('startDate')">
+                    Start Date {{ getSortIndicator('startDate') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('endDate')">
+                    End Date {{ getSortIndicator('endDate') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('totalDays')">
+                    Days {{ getSortIndicator('totalDays') }}
+                  </button>
+                </th>
+                <th>Reason</th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('appliedAt')">
+                    Applied Date {{ getSortIndicator('appliedAt') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('status')">
+                    Status {{ getSortIndicator('status') }}
+                  </button>
+                </th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (leave of pagedResult().items; track leave.id) {
+                <tr>
+                  <td>
+                    <div class="employee-cell">
+                      <span class="cell-strong">{{ leave.employeeName || '—' }}</span>
+                      <span class="employee-sub">{{ leave.employeeCode || '—' }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="employee-cell">
+                      <span>{{ leave.departmentName || '—' }}</span>
+                      <span class="employee-sub">{{ leave.designationTitle || '—' }}</span>
+                    </div>
+                  </td>
+                  <td>{{ formatType(leave.leaveType) }}</td>
+                  <td>{{ leave.startDate | date: 'mediumDate' }}</td>
+                  <td>{{ leave.endDate | date: 'mediumDate' }}</td>
+                  <td>{{ leave.totalDays }} {{ leave.totalDays === 1 ? 'day' : 'days' }}</td>
+                  <td>
+                    <div class="reason-cell" [title]="leave.reason">{{ leave.reason }}</div>
+                  </td>
+                  <td>{{ leave.appliedAt | date: 'mediumDate' }}</td>
+                  <td>
+                    <span class="status-badge" [class]="getStatusClass(leave.status)">
+                      {{ formatStatus(leave.status) }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="action-btn-link"
+                        (click)="openDetailsModal(leave.id)"
+                      >
+                        View
+                      </button>
+                      @if (canReviewLeave(leave)) {
+                        <button
+                          type="button"
+                          class="action-btn-approve"
+                          (click)="openReviewModal('approve', leave)"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          class="action-delete"
+                          (click)="openReviewModal('reject', leave)"
+                        >
+                          Reject
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="pagination-bar">
+          <div class="pagination-info">
+            Total: <strong>{{ pagedResult().totalCount }}</strong> request(s) ·
+            Page <strong>{{ pagedResult().pageNumber }}</strong> of
+            <strong>{{ pagedResult().totalPages || 1 }}</strong>
+          </div>
+
+          <div class="pagination-controls">
+            <label class="page-size-label">
+              Rows:
+              <select
+                [value]="pageSize()"
+                (change)="onPageSizeChange($any($event.target).value)"
+                aria-label="Rows per page"
+              >
+                @for (size of pageSizeOptions; track size) {
+                  <option [value]="size">{{ size }}</option>
+                }
+              </select>
+            </label>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasPreviousPage"
+              (click)="goToPage(pagedResult().pageNumber - 1)"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasNextPage"
+              (click)="goToPage(pagedResult().pageNumber + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </footer>
+      }
+    </section>
+  }
+
+  @if (reviewTarget(); as target) {
+    <div class="modal-backdrop" (click)="closeReviewModal()">
+      <section
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="review-leave-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header">
+          <div>
+            <h3 id="review-leave-title">{{ reviewModalTitle() }}</h3>
+            <p class="modal-subtitle">
+              {{ target.employeeName }} ({{ target.employeeCode }}) · {{ formatType(target.leaveType) }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="modal-close"
+            [disabled]="isReviewing()"
+            (click)="closeReviewModal()"
+            aria-label="Close modal"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="review-summary-box">
+          <div>
+            <span>Dates</span>
+            <strong>{{ target.startDate | date: 'mediumDate' }} &ndash; {{ target.endDate | date: 'mediumDate' }}</strong>
+          </div>
+          <div>
+            <span>Duration</span>
+            <strong>{{ target.totalDays }} {{ target.totalDays === 1 ? 'day' : 'days' }}</strong>
+          </div>
+        </div>
+
+        @if (reviewErrorMessage(); as error) {
+          <div class="alert-error" role="alert">{{ error }}</div>
+        }
+
+        <form [formGroup]="reviewForm" (ngSubmit)="onSubmitReview()" novalidate>
+          <div class="form-field form-field-full">
+            <label for="reviewerComments">
+              Reviewer Comments
+              @if (reviewAction() === 'reject') {
+                <span class="required-mark">*</span>
+              } @else {
+                <span class="optional-note">(Optional)</span>
+              }
+            </label>
+            <textarea
+              id="reviewerComments"
+              rows="3"
+              maxlength="500"
+              formControlName="reviewerComments"
+              [placeholder]="
+                reviewAction() === 'reject'
+                  ? 'Please provide the reason for rejecting this leave request...'
+                  : 'Optional note for the employee...'
+              "
+              [class.input-invalid]="
+                reviewForm.controls.reviewerComments.invalid &&
+                reviewForm.controls.reviewerComments.touched
+              "
+            ></textarea>
+            @if (reviewForm.controls.reviewerComments.touched) {
+              @if (
+                reviewForm.controls.reviewerComments.hasError('required') ||
+                reviewForm.controls.reviewerComments.hasError('whitespace')
+              ) {
+                <span class="field-error">Rejection comments are required.</span>
+              } @else if (reviewForm.controls.reviewerComments.hasError('maxlength')) {
+                <span class="field-error">Comments cannot exceed 500 characters.</span>
+              }
+            }
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="isReviewing()"
+              (click)="closeReviewModal()"
+            >
+              Cancel
+            </button>
+            @if (reviewAction() === 'approve') {
+              <button type="submit" class="btn-success" [disabled]="isReviewing()">
+                {{ isReviewing() ? 'Approving...' : 'Confirm Approval' }}
+              </button>
+            } @else {
+              <button type="submit" class="btn-danger" [disabled]="isReviewing()">
+                {{ isReviewing() ? 'Rejecting...' : 'Confirm Rejection' }}
+              </button>
+            }
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  <app-leave-details-modal
+    [isOpen]="isDetailsOpen()"
+    [isLoading]="isLoadingDetails()"
+    [errorMessage]="detailsErrorMessage()"
+    [leave]="selectedLeave()"
+    (closed)="closeDetailsModal()"
+  />
+</div>

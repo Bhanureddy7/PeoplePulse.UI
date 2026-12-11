@@ -1,0 +1,161 @@
+<div class="user-form-page">
+  <div class="page-header">
+    <div>
+      <h2>{{ isEditMode() ? 'Edit User Account' : 'Create User Account' }}</h2>
+      <p class="page-subtitle">
+        {{
+          isEditMode()
+            ? 'Update account details, employee link, roles, and active status'
+            : 'Create a new login account, link an employee record, and assign roles'
+        }}
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <a routerLink="/users" class="btn-secondary">Back to Users</a>
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading user details...</span>
+    </div>
+  } @else if (loadErrorMessage(); as loadError) {
+    <div class="error-card" role="alert">
+      <p>{{ loadError }}</p>
+      <button type="button" class="btn-secondary" (click)="retryLoad()">Retry</button>
+    </div>
+  } @else {
+    <section class="form-card">
+      @if (submitErrorMessage(); as submitError) {
+        <div class="alert-error" role="alert">{{ submitError }}</div>
+      }
+
+      <form [formGroup]="userForm" (ngSubmit)="onSubmit()" novalidate>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="username">Username</label>
+            <input
+              id="username"
+              type="text"
+              formControlName="username"
+              placeholder="e.g. john.doe"
+              [class.input-invalid]="isFieldInvalid('username')"
+            />
+            @if (isFieldInvalid('username')) {
+              <span class="field-error">
+                @if (userForm.controls.username.hasError('required')) {
+                  Username is required.
+                } @else {
+                  Username cannot exceed 100 characters.
+                }
+              </span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="e.g. john.doe@example.com"
+              [class.input-invalid]="isFieldInvalid('email')"
+            />
+            @if (isFieldInvalid('email')) {
+              <span class="field-error">
+                @if (userForm.controls.email.hasError('required')) {
+                  Email is required.
+                } @else if (userForm.controls.email.hasError('email')) {
+                  Please enter a valid email address.
+                } @else {
+                  Email cannot exceed 256 characters.
+                }
+              </span>
+            }
+          </div>
+
+          @if (!isEditMode()) {
+            <div class="form-field">
+              <label for="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                formControlName="password"
+                placeholder="Minimum 8 characters"
+                [class.input-invalid]="isFieldInvalid('password')"
+              />
+              @if (isFieldInvalid('password')) {
+                <span class="field-error">
+                  @if (userForm.controls.password.hasError('required')) {
+                    Password is required.
+                  } @else if (userForm.controls.password.hasError('minlength')) {
+                    Password must be at least 8 characters.
+                  } @else if (userForm.controls.password.hasError('maxlength')) {
+                    Password cannot exceed 128 characters.
+                  } @else {
+                    Password must include uppercase, lowercase, number, and special character.
+                  }
+                </span>
+              }
+            </div>
+          }
+
+          <div class="form-field">
+            <label for="employeeId">Linked Employee</label>
+            <select id="employeeId" formControlName="employeeId">
+              <option value="">-- Select Employee --</option>
+              @for (emp of employees(); track emp.id) {
+                <option [value]="emp.id">
+                  {{ emp.firstName }} {{ emp.lastName }} ({{ emp.employeeCode }})
+                </option>
+              }
+            </select>
+            @if (userForm.controls.employeeId.touched && userForm.controls.employeeId.hasError('required')) {
+              <span class="field-error">Employee selection is required.</span>
+            }
+          </div>
+
+          <div class="form-field form-field-full">
+            <label>Assigned Roles</label>
+            <div class="roles-grid">
+              @for (role of roles(); track role.id) {
+                <label class="role-option">
+                  <input
+                    type="checkbox"
+                    [checked]="isRoleSelected(role.id)"
+                    (change)="onRoleToggle(role.id, $any($event.target).checked)"
+                  />
+                  <span>
+                    <strong>{{ role.name }}</strong>
+                    @if (role.description) {
+                      <small class="role-desc">{{ role.description }}</small>
+                    }
+                  </span>
+                </label>
+              }
+            </div>
+            @if (roleTouched() && selectedRoleIds().length === 0) {
+              <span class="field-error">At least one role must be assigned.</span>
+            }
+          </div>
+
+          <div class="form-field form-field-full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="isActive" />
+              <span>Account is active</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <a routerLink="/users" class="btn-secondary">Cancel</a>
+          <button type="submit" class="btn-primary" [disabled]="isSaving()">
+            {{ isSaving() ? 'Saving...' : isEditMode() ? 'Save Changes' : 'Create User' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+</div>

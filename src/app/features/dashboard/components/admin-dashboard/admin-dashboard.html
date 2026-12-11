@@ -1,0 +1,157 @@
+<div class="dashboard-section">
+  <section class="kpi-grid kpi-grid-4" aria-label="Organization key metrics">
+    <article class="kpi-pastel kpi-tone-blue">
+      <div class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-label">Total Employees</span>
+        <strong class="kpi-value">{{ summary().totalEmployees }}</strong>
+        <span class="kpi-meta">{{ summary().onLeaveEmployees }} on leave</span>
+      </div>
+    </article>
+
+    <article class="kpi-pastel kpi-tone-green">
+      <div class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-label">Active Employees</span>
+        <strong class="kpi-value">{{ summary().activeEmployees }}</strong>
+        <span class="kpi-meta">{{ activeSharePercent() }}% of workforce</span>
+      </div>
+    </article>
+
+    <article class="kpi-pastel kpi-tone-purple">
+      <div class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="2" width="16" height="20" rx="2" />
+          <path d="M9 22v-4h6v4" />
+          <path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01" />
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-label">Total Departments</span>
+        <strong class="kpi-value">{{ summary().totalDepartments }}</strong>
+        <span class="kpi-meta">Active org units</span>
+      </div>
+    </article>
+
+    <article class="kpi-pastel kpi-tone-orange">
+      <div class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="7" width="20" height="14" rx="2" />
+          <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-label">Total Designations</span>
+        <strong class="kpi-value">{{ summary().totalDesignations }}</strong>
+        <span class="kpi-meta">Job roles &amp; titles</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="admin-panels-grid">
+    <article class="panel-card-modern">
+      <header class="panel-header-modern">
+        <h3>Department-wise Employees</h3>
+        <span class="panel-badge">{{ departmentSummary().length }}</span>
+      </header>
+
+      @if (departmentSummary().length === 0) {
+        <p class="empty-state">No department distribution data available.</p>
+      } @else {
+        <div class="donut-layout">
+          <div
+            class="donut-ring"
+            [style.background]="departmentDonutGradient()"
+            role="img"
+            [attr.aria-label]="'Department distribution across ' + departmentTotal() + ' employees'"
+          >
+            <div class="donut-hole">
+              <strong class="donut-total">{{ departmentTotal() }}</strong>
+              <span class="donut-caption">Total</span>
+            </div>
+          </div>
+
+          <ul class="legend-list">
+            @for (segment of departmentSegments(); track segment.label) {
+              <li class="legend-item">
+                <span class="legend-label-wrap">
+                  <span class="legend-dot" [style.background]="segment.color"></span>
+                  <span class="legend-name" [title]="segment.label">{{ segment.label }}</span>
+                </span>
+                <span class="legend-count">{{ segment.count }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </article>
+
+    <article class="panel-card-modern">
+      <header class="panel-header-modern">
+        <h3>Designation-wise Employees</h3>
+        <span class="panel-badge">{{ designationSummary().length }}</span>
+      </header>
+
+      @if (designationSummary().length === 0) {
+        <p class="empty-state">No designation distribution data available.</p>
+      } @else {
+        <div class="column-chart-scroll">
+          <div class="column-chart" role="img" aria-label="Designation-wise employee bar chart">
+            @for (item of designationSummary(); track item.designationId) {
+              <div class="column-item" [title]="item.designationTitle + ': ' + item.employeeCount">
+                <span class="column-count">{{ item.employeeCount }}</span>
+                <div class="column-track">
+                  <div
+                    class="column-bar"
+                    [style.height.%]="getColumnHeightPercent(item.employeeCount)"
+                  ></div>
+                </div>
+                <span class="column-label">{{ item.designationTitle }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </article>
+
+    <article class="panel-card-modern">
+      <header class="panel-header-modern">
+        <h3>Recent Hires</h3>
+        <a routerLink="/employees" class="view-all-link">View All &rarr;</a>
+      </header>
+
+      @if (recentHires().length === 0) {
+        <p class="empty-state">No recent hires found.</p>
+      } @else {
+        <ul class="people-list">
+          @for (emp of recentHires(); track emp.id) {
+            <li class="person-row">
+              <div class="person-main">
+                <span class="avatar-circle" aria-hidden="true">{{ getInitials(emp.employeeName) }}</span>
+                <div class="person-text">
+                  <a [routerLink]="['/employees', emp.id]" class="person-name">
+                    {{ emp.employeeName }}
+                  </a>
+                  <span class="person-sub">{{ emp.designationTitle }}</span>
+                </div>
+              </div>
+              <span class="person-date">{{ emp.dateOfJoining | date: 'mediumDate' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </article>
+  </section>
+</div>

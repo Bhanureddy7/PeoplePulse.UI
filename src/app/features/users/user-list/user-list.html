@@ -1,0 +1,317 @@
+<div class="users-page">
+  <div class="page-header">
+    <div>
+      <h2>User Management</h2>
+      <p class="page-subtitle">Create login accounts, link employees, assign roles, and manage access</p>
+    </div>
+
+    <div class="header-actions">
+      <a routerLink="/users/new" class="btn-primary">+ Create User</a>
+    </div>
+  </div>
+
+  @if (successMessage(); as message) {
+    <div class="alert-success" role="status">
+      <span>{{ message }}</span>
+      <button
+        type="button"
+        class="alert-close"
+        (click)="successMessage.set(null)"
+        aria-label="Dismiss notification"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  <section class="filters-card" aria-label="Filter user accounts">
+    <div class="users-filters-grid">
+      <div class="filter-group filter-search">
+        <label for="users-search">Search</label>
+        <input
+          id="users-search"
+          type="search"
+          placeholder="Username, email, employee name or code..."
+          [value]="search()"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="users-role-filter">Role</label>
+        <select
+          id="users-role-filter"
+          [value]="selectedRole() ?? ''"
+          (change)="onRoleFilterChange($any($event.target).value)"
+        >
+          <option value="">All Roles</option>
+          @for (role of roles(); track role.id) {
+            <option [value]="role.name">{{ role.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="users-status-filter">Status</label>
+        <select
+          id="users-status-filter"
+          [value]="selectedActiveStatus() === null ? '' : (selectedActiveStatus() ? 'true' : 'false')"
+          (change)="onActiveFilterChange($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="users-sort-by">Sort By</label>
+        <select
+          id="users-sort-by"
+          [value]="sortBy()"
+          (change)="onSortFieldChange($any($event.target).value)"
+        >
+          @for (opt of sortFieldOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="users-sort-order">Order</label>
+        <select
+          id="users-sort-order"
+          [value]="sortOrder()"
+          (change)="onSortOrderChange($any($event.target).value)"
+        >
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filters-footer">
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset Filters</button>
+    </div>
+  </section>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading user accounts...</span>
+    </div>
+  } @else if (errorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="btn-secondary" (click)="loadUsers()">Retry</button>
+    </div>
+  } @else {
+    <section class="table-card">
+      @if (pagedResult().items.length === 0) {
+        <div class="empty-state">
+          <p>No user accounts match the current filters.</p>
+          @if (search() || selectedRole() || selectedActiveStatus() !== null) {
+            <button type="button" class="btn-secondary" (click)="resetFilters()">Clear Filters</button>
+          } @else {
+            <a routerLink="/users/new" class="btn-primary">+ Create User</a>
+          }
+        </div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('username')">
+                    Username {{ getSortIndicator('username') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('email')">
+                    Email {{ getSortIndicator('email') }}
+                  </button>
+                </th>
+                <th>Linked Employee</th>
+                <th>Roles</th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('isActive')">
+                    Status {{ getSortIndicator('isActive') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('lastLoginAt')">
+                    Last Login {{ getSortIndicator('lastLoginAt') }}
+                  </button>
+                </th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of pagedResult().items; track user.id) {
+                <tr>
+                  <td class="cell-strong">{{ user.username }}</td>
+                  <td>{{ user.email }}</td>
+                  <td>
+                    @if (user.employeeId) {
+                      <div class="employee-cell">
+                        <span class="cell-strong">{{ user.employeeName || 'Linked Employee' }}</span>
+                        <span class="employee-sub">{{ user.employeeCode || 'ID: ' + user.employeeId }}</span>
+                      </div>
+                    } @else {
+                      <span class="unlinked-text">Unlinked</span>
+                    }
+                  </td>
+                  <td>
+                    <div class="role-chips">
+                      @for (role of user.roles; track role) {
+                        <span class="level-pill">{{ role }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class]="user.isActive ? 'badge-active' : 'badge-inactive'"
+                    >
+                      {{ user.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                  </td>
+                  <td>{{ user.lastLoginAt ? (user.lastLoginAt | date: 'mediumDate') : 'Never' }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <a [routerLink]="['/users', user.id, 'edit']" class="action-link">Edit</a>
+                      @if (user.id !== currentUserId()) {
+                        <button
+                          type="button"
+                          class="action-link action-btn-reset"
+                          (click)="openResetDialog(user)"
+                        >
+                          Reset Password
+                        </button>
+                        <button
+                          type="button"
+                          [class]="user.isActive ? 'action-delete' : 'action-activate'"
+                          (click)="openStatusDialog(user)"
+                        >
+                          {{ user.isActive ? 'Deactivate' : 'Activate' }}
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="pagination-bar">
+          <div class="pagination-info">
+            Total: <strong>{{ pagedResult().totalCount }}</strong> user(s) ·
+            Page <strong>{{ pagedResult().pageNumber }}</strong> of
+            <strong>{{ pagedResult().totalPages || 1 }}</strong>
+          </div>
+
+          <div class="pagination-controls">
+            <label class="page-size-label">
+              Rows:
+              <select
+                [value]="pageSize()"
+                (change)="onPageSizeChange($any($event.target).value)"
+                aria-label="Rows per page"
+              >
+                @for (size of pageSizeOptions; track size) {
+                  <option [value]="size">{{ size }}</option>
+                }
+              </select>
+            </label>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasPreviousPage"
+              (click)="goToPage(pagedResult().pageNumber - 1)"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasNextPage"
+              (click)="goToPage(pagedResult().pageNumber + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </footer>
+      }
+    </section>
+  }
+
+  <app-confirm-dialog
+    [isOpen]="statusTarget() !== null"
+    [title]="statusConfirmTitle()"
+    [message]="statusConfirmMessage()"
+    [confirmLabel]="statusTarget()?.isActive ? 'Deactivate' : 'Activate'"
+    [isProcessing]="isUpdatingStatus()"
+    [errorMessage]="statusErrorMessage()"
+    (confirmed)="confirmStatusChange()"
+    (cancelled)="closeStatusDialog()"
+  />
+
+  <app-confirm-dialog
+    [isOpen]="resetTarget() !== null"
+    title="Reset User Password"
+    [message]="resetConfirmMessage()"
+    confirmLabel="Reset Password"
+    [isProcessing]="isResettingPassword()"
+    [errorMessage]="resetErrorMessage()"
+    (confirmed)="confirmResetPassword()"
+    (cancelled)="closeResetDialog()"
+  />
+
+  @if (resetResult(); as result) {
+    <div class="modal-backdrop" (click)="closeTemporaryPasswordModal()">
+      <section
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="temp-password-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header">
+          <div>
+            <h3 id="temp-password-title">Temporary Password Generated</h3>
+            <p class="modal-subtitle">
+              Share this one-time password securely with <strong>{{ result.username }}</strong>. It will not be shown again.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="modal-close"
+            (click)="closeTemporaryPasswordModal()"
+            aria-label="Close modal"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="temp-password-box">
+          <code>{{ result.temporaryPassword }}</code>
+          <button type="button" class="btn-secondary" (click)="copyTemporaryPassword()">
+            {{ copiedTemporaryPassword() ? 'Copied!' : 'Copy' }}
+          </button>
+        </div>
+
+        <p class="temp-password-note">
+          The user will be required to change this password immediately upon their next login.
+        </p>
+
+        <div class="form-actions">
+          <button type="button" class="btn-primary" (click)="closeTemporaryPasswordModal()">
+            Done
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</div>

@@ -1,0 +1,108 @@
+<div class="attendance-page">
+  <div class="page-header">
+    <div>
+      <h2>All Attendance</h2>
+      <p class="page-subtitle">Company-wide attendance overview, daily headcount summary, and historical records</p>
+    </div>
+
+    <div class="header-actions">
+      <div class="summary-date-control">
+        <label for="attendance-summary-date">Summary Date</label>
+        <input
+          id="attendance-summary-date"
+          type="date"
+          [value]="summaryDate()"
+          (change)="onSummaryDateChange($any($event.target).value)"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="state.isLoading() || isLoadingSummary()"
+        (click)="refreshAll()"
+      >
+        {{ state.isLoading() || isLoadingSummary() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
+  </div>
+
+  @if (isLoadingSummary() && !summary()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading attendance summary...</span>
+    </div>
+  } @else if (summaryErrorMessage(); as sumError) {
+    <div class="error-card" role="alert">
+      <p>{{ sumError }}</p>
+      <button type="button" class="btn-secondary" (click)="loadSummary()">Retry</button>
+    </div>
+  } @else if (summary(); as stats) {
+    <section class="company-summary-grid" aria-label="Company-wide attendance summary">
+      <article class="kpi-card summary-tile tile-blue">
+        <span class="tile-label">Total Records</span>
+        <strong class="tile-value">{{ stats.total }}</strong>
+      </article>
+
+      <article class="kpi-card summary-tile tile-green">
+        <span class="tile-label">Present</span>
+        <strong class="tile-value">{{ stats.present }}</strong>
+      </article>
+
+      <article class="kpi-card summary-tile tile-amber">
+        <span class="tile-label">Half Day</span>
+        <strong class="tile-value">{{ stats.halfDay }}</strong>
+      </article>
+
+      <article class="kpi-card summary-tile tile-red">
+        <span class="tile-label">Absent</span>
+        <strong class="tile-value">{{ stats.absent }}</strong>
+      </article>
+
+      <article class="kpi-card summary-tile tile-purple">
+        <span class="tile-label">Present ({{ formatSummaryDate(summaryDate()) }})</span>
+        <strong class="tile-value">{{ stats.markedPresentForDate }}</strong>
+      </article>
+    </section>
+  }
+
+  <app-attendance-records-section
+    [pagedResult]="state.pagedResult()"
+    [departments]="state.departments()"
+    [isLoading]="state.isLoading()"
+    [errorMessage]="state.errorMessage()"
+    [search]="state.search()"
+    [selectedStatus]="state.selectedStatus()"
+    [selectedDepartmentId]="state.selectedDepartmentId()"
+    [fromDate]="state.fromDate()"
+    [toDate]="state.toDate()"
+    [dateRangeError]="state.dateRangeError()"
+    [sortBy]="state.sortBy()"
+    [sortDirection]="state.sortDirection()"
+    [pageSize]="state.pageSize()"
+    idPrefix="all-attendance"
+    loadingMessage="Loading company attendance records..."
+    emptyMessage="No company attendance records match the current filters."
+    (searchChanged)="state.onSearchChange($event)"
+    (statusChanged)="state.onStatusFilterChange($event)"
+    (departmentChanged)="state.onDepartmentFilterChange($event)"
+    (fromDateChanged)="state.onFromDateChange($event)"
+    (toDateChanged)="state.onToDateChange($event)"
+    (sortByChanged)="state.onSortFieldChange($event)"
+    (sortDirectionChanged)="state.onSortDirectionChange($event)"
+    (columnSortToggled)="state.toggleColumnSort($event)"
+    (filtersReset)="state.resetFilters()"
+    (pageSizeChanged)="state.onPageSizeChange($event)"
+    (pageChanged)="state.goToPage($event)"
+    (retryRequested)="state.loadRecords()"
+    (viewDetailsRequested)="state.openDetailsModal($event)"
+  />
+
+  <app-attendance-details-modal
+    [isOpen]="state.isDetailsOpen()"
+    [isLoading]="state.isLoadingDetails()"
+    [errorMessage]="state.detailsErrorMessage()"
+    [attendance]="state.selectedAttendance()"
+    (closed)="state.closeDetailsModal()"
+  />
+</div>

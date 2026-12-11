@@ -1,0 +1,18 @@
+.manager-panels-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1.125rem;
+}
+
+.info-panel h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+@media (max-width: 960px) {
+  .manager-panels-grid {
+    grid-template-columns: 1fr;
+  }
+}

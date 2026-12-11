@@ -1,0 +1,177 @@
+<div class="designations-page">
+  <div class="page-header">
+    <div>
+      <h2>Designations</h2>
+      <p class="page-subtitle">Search, browse, and manage job designations and levels</p>
+    </div>
+
+    @if (canManage()) {
+      <a routerLink="/designations/new" class="btn-primary">+ Add Designation</a>
+    }
+  </div>
+
+  @if (successMessage(); as message) {
+    <div class="alert-success" role="status">
+      <span>{{ message }}</span>
+      <button type="button" class="alert-close" (click)="successMessage.set(null)" aria-label="Dismiss">
+        ×
+      </button>
+    </div>
+  }
+
+  <section class="filters-card" aria-label="Search and filter designations">
+    <div class="filters-row">
+      <div class="filter-group filter-search">
+        <label for="designation-search">Search</label>
+        <input
+          id="designation-search"
+          type="search"
+          placeholder="Search by designation title or code..."
+          [value]="search()"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="designation-status">Status</label>
+        <select
+          id="designation-status"
+          [value]="statusFilter()"
+          (change)="onStatusFilterChange($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn-secondary reset-btn" (click)="resetFilters()">
+        Reset Filters
+      </button>
+    </div>
+  </section>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading designations...</span>
+    </div>
+  } @else if (errorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="btn-secondary" (click)="loadDesignations()">Retry</button>
+    </div>
+  } @else {
+    <section class="table-card">
+      @if (pagedResult().items.length === 0) {
+        <div class="empty-state">
+          <p>No designations match the current search or filter criteria.</p>
+          <button type="button" class="btn-secondary" (click)="resetFilters()">Clear Filters</button>
+        </div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Designation Title</th>
+                <th>Level</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (desig of pagedResult().items; track desig.id) {
+                <tr>
+                  <td><span class="code-pill">{{ desig.code }}</span></td>
+                  <td class="cell-strong">{{ desig.title }}</td>
+                  <td><span class="level-pill">Level {{ desig.level }}</span></td>
+                  <td class="cell-description">{{ desig.description || '—' }}</td>
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.badge-active]="desig.isActive"
+                      [class.badge-inactive]="!desig.isActive"
+                    >
+                      {{ desig.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                  </td>
+                  <td>{{ desig.createdAt | date: 'mediumDate' }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <a [routerLink]="['/designations', desig.id]" class="action-link">View</a>
+                      @if (canManage()) {
+                        <a [routerLink]="['/designations', desig.id, 'edit']" class="action-link">Edit</a>
+                        <button
+                          type="button"
+                          [class]="desig.isActive ? 'action-danger' : 'action-activate'"
+                          (click)="openToggleDialog(desig)"
+                        >
+                          {{ desig.isActive ? 'Deactivate' : 'Activate' }}
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="pagination-bar">
+          <div class="pagination-info">
+            Total: <strong>{{ pagedResult().totalCount }}</strong> designation(s) ·
+            Page <strong>{{ pagedResult().pageNumber }}</strong> of
+            <strong>{{ pagedResult().totalPages || 1 }}</strong>
+          </div>
+
+          <div class="pagination-controls">
+            <label class="page-size-label">
+              Rows:
+              <select
+                [value]="pageSize()"
+                (change)="onPageSizeChange($any($event.target).value)"
+                aria-label="Rows per page"
+              >
+                @for (size of pageSizeOptions; track size) {
+                  <option [value]="size">{{ size }}</option>
+                }
+              </select>
+            </label>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasPreviousPage"
+              (click)="goToPage(pagedResult().pageNumber - 1)"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasNextPage"
+              (click)="goToPage(pagedResult().pageNumber + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </footer>
+      }
+    </section>
+  }
+
+  <app-confirm-dialog
+    [isOpen]="designationToToggle() !== null"
+    [title]="toggleDialogTitle()"
+    [message]="toggleDialogMessage()"
+    [confirmLabel]="toggleDialogConfirmLabel()"
+    [processingLabel]="toggleDialogProcessingLabel()"
+    [isProcessing]="isTogglingStatus()"
+    [errorMessage]="toggleErrorMessage()"
+    (confirmed)="confirmStatusToggle()"
+    (cancelled)="closeToggleDialog()"
+  />
+</div>

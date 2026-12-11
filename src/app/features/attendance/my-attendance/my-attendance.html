@@ -1,0 +1,298 @@
+<div class="my-attendance-page">
+  <div class="page-header">
+    <div>
+      <h2>My Attendance</h2>
+      <p class="page-subtitle">Record your daily check-in and check-out and track your attendance history</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="isLoadingToday() || isLoadingHistory() || isSubmittingAction()"
+        (click)="loadTodayAttendance(); loadHistory()"
+      >
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  @if (successMessage(); as message) {
+    <div class="alert-success" role="status">
+      <span>{{ message }}</span>
+      <button
+        type="button"
+        class="alert-close"
+        (click)="successMessage.set(null)"
+        aria-label="Dismiss notification"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  <section class="panel-card today-card" aria-label="Today's attendance">
+    <div class="today-card-header">
+      <div>
+        <span class="today-eyebrow">Today's Attendance · Asia/Kolkata (IST)</span>
+        <h3 class="today-date">{{ todayDateHeading() }}</h3>
+      </div>
+
+      <div class="today-badges">
+        <span class="status-badge" [class]="getTodayBadgeClass()">
+          {{ formatTodayState() }}
+        </span>
+        @if (todayAttendance(); as record) {
+          <span class="status-badge" [class]="getStatusClass(record.status)">
+            {{ formatStatus(record.status) }}
+          </span>
+        }
+      </div>
+    </div>
+
+    @if (isLoadingToday()) {
+      <div class="today-loading" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Loading today's attendance status...</span>
+      </div>
+    } @else if (todayErrorMessage(); as todayError) {
+      <div class="error-card" role="alert">
+        <p>{{ todayError }}</p>
+        <button type="button" class="btn-secondary" (click)="loadTodayAttendance()">Retry</button>
+      </div>
+    } @else {
+      @if (actionErrorMessage(); as actionError) {
+        <div class="alert-error" role="alert">{{ actionError }}</div>
+      }
+
+      <div class="today-metrics-grid">
+        <div class="metric-tile">
+          <span class="metric-label">Status</span>
+          <strong class="metric-value">{{ formatTodayState() }}</strong>
+        </div>
+
+        <div class="metric-tile">
+          <span class="metric-label">Check-In Time</span>
+          <strong class="metric-value">{{ formatTime(todayAttendance()?.checkInAt) }}</strong>
+        </div>
+
+        <div class="metric-tile">
+          <span class="metric-label">Check-Out Time</span>
+          <strong class="metric-value">{{ formatTime(todayAttendance()?.checkOutAt) }}</strong>
+        </div>
+
+        <div class="metric-tile">
+          <span class="metric-label">Total Working Duration</span>
+          <strong class="metric-value">{{ formatDuration(todayAttendance()?.totalWorkingMinutes) }}</strong>
+        </div>
+      </div>
+
+      @if (todayAttendance()?.remarks; as savedRemarks) {
+        <div class="today-saved-remarks">
+          <span class="metric-label">Today's Remarks</span>
+          <p>{{ savedRemarks }}</p>
+        </div>
+      }
+
+      @if (canCheckIn() || canCheckOut()) {
+        <form [formGroup]="remarksForm" class="today-action-panel" novalidate>
+          <div class="form-field remarks-field">
+            <label for="attendanceRemarks">Remarks (optional)</label>
+            <input
+              id="attendanceRemarks"
+              type="text"
+              formControlName="remarks"
+              maxlength="500"
+              placeholder="Add an optional note for check-in or check-out..."
+              [class.input-invalid]="remarksForm.controls.remarks.invalid && remarksForm.controls.remarks.touched"
+            />
+            @if (remarksForm.controls.remarks.hasError('maxlength')) {
+              <span class="field-error">Remarks cannot exceed 500 characters.</span>
+            }
+          </div>
+
+          <div class="today-action-buttons">
+            @if (canCheckIn()) {
+              <button
+                type="button"
+                class="btn-primary"
+                [disabled]="isLoadingToday() || isSubmittingAction() || remarksForm.invalid"
+                (click)="onCheckIn()"
+                aria-label="Check in for today"
+              >
+                {{ isCheckingIn() ? 'Checking In...' : 'Check In' }}
+              </button>
+            }
+
+            @if (canCheckOut()) {
+              <button
+                type="button"
+                class="btn-success"
+                [disabled]="isLoadingToday() || isSubmittingAction() || remarksForm.invalid"
+                (click)="onCheckOut()"
+                aria-label="Check out for today"
+              >
+                {{ isCheckingOut() ? 'Checking Out...' : 'Check Out' }}
+              </button>
+            }
+          </div>
+        </form>
+      } @else if (isCompletedToday()) {
+        <div class="completed-banner" role="status">
+          You have completed your check-in and check-out for today.
+        </div>
+      } @else if (isAbsentRecordToday()) {
+        <div class="completed-banner" role="status">
+          An attendance record already exists for today without a check-in timestamp.
+        </div>
+      }
+    }
+  </section>
+
+  <section class="filters-card" aria-label="Filter attendance history">
+    <div class="filters-row">
+      <div class="filter-group">
+        <label for="attendance-from-date">From Date</label>
+        <input
+          id="attendance-from-date"
+          type="date"
+          [value]="fromDate()"
+          (change)="onFromDateChange($any($event.target).value)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="attendance-to-date">To Date</label>
+        <input
+          id="attendance-to-date"
+          type="date"
+          [value]="toDate()"
+          (change)="onToDateChange($any($event.target).value)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="attendance-status-filter">Status</label>
+        <select
+          id="attendance-status-filter"
+          [value]="selectedStatus() ?? ''"
+          (change)="onStatusFilterChange($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+          @for (opt of statusOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="!hasActiveFilters() && pageSize() === 10"
+          (click)="clearFilters()"
+        >
+          Clear Filters
+        </button>
+      </div>
+    </div>
+
+    @if (filterValidationError(); as validationError) {
+      <p class="field-error filter-validation-error" role="alert">{{ validationError }}</p>
+    }
+  </section>
+
+  @if (isLoadingHistory()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading your attendance history...</span>
+    </div>
+  } @else if (historyErrorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="btn-secondary" (click)="loadHistory()">Retry</button>
+    </div>
+  } @else {
+    <section class="table-card" aria-label="Attendance history">
+      @if (pagedResult().items.length === 0) {
+        <div class="empty-state">
+          <p>No attendance records found for the selected filters.</p>
+          @if (hasActiveFilters()) {
+            <button type="button" class="btn-secondary" (click)="clearFilters()">Clear Filters</button>
+          }
+        </div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Attendance Date</th>
+                <th>Check-In</th>
+                <th>Check-Out</th>
+                <th>Total Working Hours</th>
+                <th>Status</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (record of pagedResult().items; track record.id) {
+                <tr>
+                  <td class="cell-strong">{{ formatDate(record.attendanceDate) }}</td>
+                  <td>{{ formatTime(record.checkInAt) }}</td>
+                  <td>{{ formatTime(record.checkOutAt) }}</td>
+                  <td>{{ formatDuration(record.totalWorkingMinutes) }}</td>
+                  <td>
+                    <span class="status-badge" [class]="getStatusClass(record.status)">
+                      {{ formatStatus(record.status) }}
+                    </span>
+                  </td>
+                  <td class="remarks-cell">{{ record.remarks || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="pagination-bar">
+          <div class="pagination-info">
+            Total: <strong>{{ pagedResult().totalCount }}</strong> record(s) ·
+            Page <strong>{{ pagedResult().pageNumber }}</strong> of
+            <strong>{{ pagedResult().totalPages || 1 }}</strong>
+          </div>
+
+          <div class="pagination-controls">
+            <label class="page-size-label">
+              Rows:
+              <select
+                [value]="pageSize()"
+                (change)="onPageSizeChange($any($event.target).value)"
+                aria-label="Rows per page"
+              >
+                @for (size of pageSizeOptions; track size) {
+                  <option [value]="size">{{ size }}</option>
+                }
+              </select>
+            </label>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasPreviousPage"
+              (click)="goToPage(pagedResult().pageNumber - 1)"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasNextPage"
+              (click)="goToPage(pagedResult().pageNumber + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </footer>
+      }
+    </section>
+  }
+</div>

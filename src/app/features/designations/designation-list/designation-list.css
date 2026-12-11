@@ -1,0 +1,53 @@
+.designations-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.filters-card {
+  padding: 1.125rem 1.25rem;
+}
+
+.filters-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 0.875rem;
+  align-items: end;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+}
+
+.filter-group label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.filter-group input,
+.filter-group select {
+  padding: 0.5rem 0.6875rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.cell-description {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #475569;
+}
+
+@media (max-width: 768px) {
+  .filters-row {
+    grid-template-columns: 1fr;
+  }
+}

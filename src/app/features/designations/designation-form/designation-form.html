@@ -1,0 +1,132 @@
+<div class="form-page">
+  <div class="page-header">
+    <div>
+      <h2>{{ isEditMode() ? 'Edit Designation' : 'Add Designation' }}</h2>
+      <p class="page-subtitle">
+        {{ isEditMode() ? 'Update designation title, code, level, and status' : 'Create a new job designation and level' }}
+      </p>
+    </div>
+
+    <a
+      [routerLink]="isEditMode() ? ['/designations', designationId()] : ['/designations']"
+      class="btn-secondary"
+    >
+      Cancel
+    </a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading designation...</span>
+    </div>
+  } @else if (loadErrorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <a routerLink="/designations" class="btn-secondary">Back to Designations</a>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="form-card">
+      @if (submitErrorMessage(); as error) {
+        <div class="alert-error" role="alert">{{ error }}</div>
+      }
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="title">Designation Title *</label>
+          <input
+            id="title"
+            type="text"
+            formControlName="title"
+            placeholder="Senior Software Engineer"
+            [class.input-invalid]="isFieldInvalid('title')"
+          />
+          @if (isFieldInvalid('title')) {
+            <span class="field-error">
+              @if (form.controls.title.hasError('required')) {
+                Designation title is required.
+              } @else if (form.controls.title.hasError('maxlength')) {
+                Designation title cannot exceed 100 characters.
+              }
+            </span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="code">Designation Code *</label>
+          <input
+            id="code"
+            type="text"
+            formControlName="code"
+            placeholder="SSE"
+            [class.input-invalid]="isFieldInvalid('code')"
+          />
+          @if (isFieldInvalid('code')) {
+            <span class="field-error">
+              @if (form.controls.code.hasError('required')) {
+                Designation code is required.
+              } @else if (form.controls.code.hasError('maxlength')) {
+                Designation code cannot exceed 20 characters.
+              }
+            </span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="level">Level (1–5) *</label>
+          <select
+            id="level"
+            formControlName="level"
+            [class.input-invalid]="isFieldInvalid('level')"
+          >
+            @for (lvl of levelOptions; track lvl) {
+              <option [ngValue]="lvl">Level {{ lvl }}</option>
+            }
+          </select>
+          @if (isFieldInvalid('level')) {
+            <span class="field-error">Level must be between 1 and 5.</span>
+          }
+        </div>
+
+        <div class="form-field form-field-checkbox">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="isActive" />
+            <span>Active Designation</span>
+          </label>
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="description">Description</label>
+          <textarea
+            id="description"
+            rows="3"
+            formControlName="description"
+            placeholder="Optional description of role responsibilities..."
+            [class.input-invalid]="isFieldInvalid('description')"
+          ></textarea>
+          @if (isFieldInvalid('description')) {
+            <span class="field-error">Description cannot exceed 500 characters.</span>
+          }
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a
+          [routerLink]="isEditMode() ? ['/designations', designationId()] : ['/designations']"
+          class="btn-secondary"
+        >
+          Cancel
+        </a>
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting()">
+          {{
+            isSubmitting()
+              ? 'Saving...'
+              : isEditMode()
+                ? 'Update Designation'
+                : 'Create Designation'
+          }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

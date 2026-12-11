@@ -1,0 +1,59 @@
+<div class="attendance-page">
+  <div class="page-header">
+    <div>
+      <h2>Team Attendance</h2>
+      <p class="page-subtitle">Review attendance records for your direct reports</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="state.isLoading()"
+        (click)="state.loadRecords()"
+      >
+        {{ state.isLoading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
+  </div>
+
+  <app-attendance-records-section
+    [pagedResult]="state.pagedResult()"
+    [departments]="state.departments()"
+    [isLoading]="state.isLoading()"
+    [errorMessage]="state.errorMessage()"
+    [search]="state.search()"
+    [selectedStatus]="state.selectedStatus()"
+    [selectedDepartmentId]="state.selectedDepartmentId()"
+    [fromDate]="state.fromDate()"
+    [toDate]="state.toDate()"
+    [dateRangeError]="state.dateRangeError()"
+    [sortBy]="state.sortBy()"
+    [sortDirection]="state.sortDirection()"
+    [pageSize]="state.pageSize()"
+    idPrefix="team-attendance"
+    loadingMessage="Loading team attendance records..."
+    emptyMessage="No team attendance records match the current filters."
+    (searchChanged)="state.onSearchChange($event)"
+    (statusChanged)="state.onStatusFilterChange($event)"
+    (departmentChanged)="state.onDepartmentFilterChange($event)"
+    (fromDateChanged)="state.onFromDateChange($event)"
+    (toDateChanged)="state.onToDateChange($event)"
+    (sortByChanged)="state.onSortFieldChange($event)"
+    (sortDirectionChanged)="state.onSortDirectionChange($event)"
+    (columnSortToggled)="state.toggleColumnSort($event)"
+    (filtersReset)="state.resetFilters()"
+    (pageSizeChanged)="state.onPageSizeChange($event)"
+    (pageChanged)="state.goToPage($event)"
+    (retryRequested)="state.loadRecords()"
+    (viewDetailsRequested)="state.openDetailsModal($event)"
+  />
+
+  <app-attendance-details-modal
+    [isOpen]="state.isDetailsOpen()"
+    [isLoading]="state.isLoadingDetails()"
+    [errorMessage]="state.detailsErrorMessage()"
+    [attendance]="state.selectedAttendance()"
+    (closed)="state.closeDetailsModal()"
+  />
+</div>

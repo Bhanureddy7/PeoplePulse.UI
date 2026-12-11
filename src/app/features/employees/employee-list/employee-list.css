@@ -1,0 +1,79 @@
+.employees-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.filters-card {
+  padding: 1.125rem 1.25rem;
+}
+
+.filters-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.875rem;
+}
+
+.filter-search {
+  grid-column: span 2;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+}
+
+.filter-group label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.filter-group input,
+.filter-group select {
+  padding: 0.5rem 0.6875rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.filters-footer {
+  margin-top: 0.875rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sort-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-transform: inherit;
+  color: #334155;
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  .filters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-search {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .filters-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-search {
+    grid-column: span 1;
+  }
+}

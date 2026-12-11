@@ -1,0 +1,130 @@
+<div class="details-page">
+  <div class="page-header">
+    <div>
+      <h2>Department Details</h2>
+      <p class="page-subtitle">Department overview and assigned employees</p>
+    </div>
+
+    <div class="header-actions">
+      <a routerLink="/departments" class="btn-secondary">Back to Departments</a>
+      @if (canManage() && department(); as dept) {
+        <a [routerLink]="['/departments', dept.id, 'edit']" class="btn-primary">Edit</a>
+        <button
+          type="button"
+          [class]="dept.isActive ? 'btn-danger' : 'btn-success'"
+          (click)="openToggleDialog()"
+        >
+          {{ dept.isActive ? 'Deactivate' : 'Activate' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (successMessage(); as message) {
+    <div class="alert-success" role="status">
+      <span>{{ message }}</span>
+      <button type="button" class="alert-close" (click)="successMessage.set(null)" aria-label="Dismiss">
+        ×
+      </button>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="state-card" role="status">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading department details...</span>
+    </div>
+  } @else if (errorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <a routerLink="/departments" class="btn-secondary">Return to List</a>
+    </div>
+  } @else if (department(); as dept) {
+    <section class="panel-card">
+      <div class="profile-top">
+        <div>
+          <span class="code-pill">{{ dept.code }}</span>
+          <h3>{{ dept.name }}</h3>
+        </div>
+
+        <span
+          class="status-badge"
+          [class.badge-active]="dept.isActive"
+          [class.badge-inactive]="!dept.isActive"
+        >
+          {{ dept.isActive ? 'Active' : 'Inactive' }}
+        </span>
+      </div>
+
+      <dl class="details-grid">
+        <div class="details-full">
+          <dt>Description</dt>
+          <dd>{{ dept.description || 'No description provided.' }}</dd>
+        </div>
+        <div>
+          <dt>Created At</dt>
+          <dd>{{ dept.createdAt | date: 'medium' }}</dd>
+        </div>
+        <div>
+          <dt>Updated At</dt>
+          <dd>{{ dept.updatedAt ? (dept.updatedAt | date: 'medium') : '—' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="panel-card">
+      <h3 class="section-title">Employees in Department ({{ employees().length }})</h3>
+
+      @if (employees().length === 0) {
+        <p class="empty-state">No active employees are currently assigned to this department.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Work Email</th>
+                <th>Designation</th>
+                <th>Joining Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of employees(); track emp.id) {
+                <tr>
+                  <td><span class="code-pill">{{ emp.employeeCode }}</span></td>
+                  <td>
+                    <a [routerLink]="['/employees', emp.id]" class="inline-link">
+                      {{ emp.firstName }} {{ emp.lastName }}
+                    </a>
+                  </td>
+                  <td>{{ emp.workEmail }}</td>
+                  <td>{{ emp.designationTitle || '—' }}</td>
+                  <td>{{ emp.dateOfJoining | date: 'mediumDate' }}</td>
+                  <td>
+                    <span class="status-badge" [class]="getStatusClass(emp.status)">
+                      {{ formatStatus(emp.status) }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  <app-confirm-dialog
+    [isOpen]="isToggleDialogOpen()"
+    [title]="toggleDialogTitle()"
+    [message]="toggleDialogMessage()"
+    [confirmLabel]="toggleDialogConfirmLabel()"
+    [processingLabel]="toggleDialogProcessingLabel()"
+    [isProcessing]="isTogglingStatus()"
+    [errorMessage]="toggleErrorMessage()"
+    (confirmed)="confirmStatusToggle()"
+    (cancelled)="closeToggleDialog()"
+  />
+</div>

@@ -1,0 +1,294 @@
+<div class="settings-page">
+  <div class="page-header">
+    <div>
+      <h2>Account Profile &amp; Settings</h2>
+      <p class="page-subtitle">Logged-in user credentials, role assignment, and employee profile details</p>
+    </div>
+
+    <div class="header-actions">
+      @if (!mustChangePassword()) {
+        <a routerLink="/dashboard" class="btn-secondary">Back to Dashboard</a>
+      }
+      <button
+        type="button"
+        class="btn-danger"
+        [disabled]="isLoggingOut()"
+        (click)="onSignOut()"
+      >
+        {{ isLoggingOut() ? 'Signing out...' : 'Sign Out' }}
+      </button>
+    </div>
+  </div>
+
+  @if (mustChangePassword()) {
+    <div class="alert-error" role="alert">
+      <strong>Password Change Required:</strong> You signed in with a temporary password. Please update your password below before accessing other pages.
+    </div>
+  }
+
+  @if (currentUser(); as user) {
+    <section class="profile-card">
+      <div class="profile-hero">
+        <div class="hero-identity">
+          <span class="hero-avatar" aria-hidden="true">{{ initials() }}</span>
+          <div>
+            <h3>{{ displayName() }}</h3>
+            <p class="hero-email">{{ user.email }}</p>
+            <div class="roles-row">
+              @for (role of user.roles; track role) {
+                <span class="role-badge">{{ role }}</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="workspace-tag">
+          <span class="workspace-label">Active Dashboard</span>
+          <strong>{{ primaryRole() ?? 'Standard User' }} Workspace</strong>
+        </div>
+      </div>
+
+      <dl class="details-grid">
+        <div>
+          <dt>Username</dt>
+          <dd>{{ user.username }}</dd>
+        </div>
+        <div>
+          <dt>Login Email</dt>
+          <dd>{{ user.email }}</dd>
+        </div>
+        <div>
+          <dt>Account ID</dt>
+          <dd>#{{ user.id }}</dd>
+        </div>
+        <div>
+          <dt>Assigned Roles</dt>
+          <dd>{{ user.roles.length > 0 ? user.roles.join(', ') : 'None' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="profile-card">
+      <div class="section-header-row">
+        <h3 class="section-title">Linked Employee Candidate Details</h3>
+        @if (linkedEmployee(); as emp) {
+          <a [routerLink]="['/employees', emp.id]" class="inline-link">Open Employee Details &rarr;</a>
+        }
+      </div>
+
+      @if (!user.employeeId) {
+        <p class="empty-state">
+          This login account is a system account and is not linked to an employee record.
+        </p>
+      } @else if (isLoadingEmployee()) {
+        <div class="state-card inline-state" role="status">
+          <div class="spinner" aria-hidden="true"></div>
+          <span>Loading candidate details...</span>
+        </div>
+      } @else if (employeeError(); as error) {
+        <div class="error-card" role="alert">
+          <p>{{ error }}</p>
+        </div>
+      } @else if (linkedEmployee(); as emp) {
+        <dl class="details-grid">
+          <div>
+            <dt>Employee Code</dt>
+            <dd><span class="code-pill">{{ emp.employeeCode }}</span></dd>
+          </div>
+          <div>
+            <dt>Full Name</dt>
+            <dd>{{ emp.firstName }} {{ emp.lastName }}</dd>
+          </div>
+          <div>
+            <dt>Work Email</dt>
+            <dd>{{ emp.workEmail }}</dd>
+          </div>
+          <div>
+            <dt>Phone Number</dt>
+            <dd>{{ emp.phoneNumber || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Department</dt>
+            <dd>{{ emp.departmentName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Designation</dt>
+            <dd>{{ emp.designationTitle || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Employment Status</dt>
+            <dd>
+              <span class="status-badge" [class]="getStatusClass(emp.status)">
+                {{ formatStatus(emp.status) }}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>Date of Joining</dt>
+            <dd>{{ emp.dateOfJoining | date: 'mediumDate' }}</dd>
+          </div>
+          <div>
+            <dt>Reporting Manager</dt>
+            <dd>{{ emp.managerName || 'None' }}</dd>
+          </div>
+          <div>
+            <dt>Date of Birth</dt>
+            <dd>{{ emp.dateOfBirth ? (emp.dateOfBirth | date: 'mediumDate') : '—' }}</dd>
+          </div>
+        </dl>
+      }
+    </section>
+
+    <section class="profile-card">
+      <h3 class="section-title">Role &amp; Workspace Permissions</h3>
+      <div class="permissions-summary">
+        @switch (primaryRole()) {
+          @case ('Admin') {
+            <p>
+              Signed in as <strong>Admin</strong>. You have full company-wide access across Employee, Department, Designation management, and Organization Dashboard analytics.
+            </p>
+          }
+          @case ('HR') {
+            <p>
+              Signed in as <strong>HR</strong>. You have company-wide workforce visibility and manage employee, department, and designation records.
+            </p>
+          }
+          @case ('Manager') {
+            <p>
+              Signed in as <strong>Manager</strong>. You have access to your own employee profile, your direct-report team dashboard, and read-only visibility for your direct reports.
+            </p>
+          }
+          @case ('Employee') {
+            <p>
+              Signed in as <strong>Employee</strong>. You have self-service access to view your personal dashboard, your own employee profile details, and account settings.
+            </p>
+          }
+          @default {
+            <p>You are signed in with standard authenticated portal access.</p>
+          }
+        }
+      </div>
+    </section>
+
+    <section class="profile-card" aria-label="Change password">
+      <div class="section-header-row">
+        <h3 class="section-title">Change Password</h3>
+      </div>
+
+      @if (passwordSuccessMessage(); as successMsg) {
+        <div class="alert-success" role="status">
+          <span>{{ successMsg }}</span>
+          <button
+            type="button"
+            class="alert-close"
+            (click)="passwordSuccessMessage.set(null)"
+            aria-label="Dismiss notification"
+          >
+            ×
+          </button>
+        </div>
+      }
+
+      @if (passwordErrorMessage(); as errorMsg) {
+        <div class="alert-error" role="alert">{{ errorMsg }}</div>
+      }
+
+      <form [formGroup]="changePasswordForm" (ngSubmit)="onChangePassword()" novalidate>
+        <div class="form-grid">
+          <div class="form-field form-field-full">
+            <label for="currentPassword">Current Password</label>
+            <div class="password-input-wrap">
+              <input
+                id="currentPassword"
+                [type]="showCurrentPassword() ? 'text' : 'password'"
+                formControlName="currentPassword"
+                autocomplete="current-password"
+                [class.input-invalid]="changePasswordForm.controls.currentPassword.invalid && changePasswordForm.controls.currentPassword.touched"
+              />
+              <button
+                type="button"
+                class="password-toggle-btn"
+                (click)="showCurrentPassword.update(v => !v)"
+              >
+                {{ showCurrentPassword() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            @if (changePasswordForm.controls.currentPassword.invalid && changePasswordForm.controls.currentPassword.touched) {
+              <span class="field-error">Current password is required.</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="newPassword">New Password</label>
+            <div class="password-input-wrap">
+              <input
+                id="newPassword"
+                [type]="showNewPassword() ? 'text' : 'password'"
+                formControlName="newPassword"
+                autocomplete="new-password"
+                [class.input-invalid]="changePasswordForm.controls.newPassword.invalid && changePasswordForm.controls.newPassword.touched"
+              />
+              <button
+                type="button"
+                class="password-toggle-btn"
+                (click)="showNewPassword.update(v => !v)"
+              >
+                {{ showNewPassword() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            @if (changePasswordForm.controls.newPassword.invalid && changePasswordForm.controls.newPassword.touched) {
+              <span class="field-error">
+                @if (changePasswordForm.controls.newPassword.hasError('required')) {
+                  New password is required.
+                } @else if (changePasswordForm.controls.newPassword.hasError('minlength')) {
+                  Password must be at least 8 characters.
+                } @else if (changePasswordForm.controls.newPassword.hasError('maxlength')) {
+                  Password cannot exceed 128 characters.
+                } @else {
+                  Must include uppercase, lowercase, digit, and special character.
+                }
+              </span>
+            } @else if (changePasswordForm.hasError('sameAsCurrent') && changePasswordForm.controls.newPassword.touched) {
+              <span class="field-error">New password must be different from current password.</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="confirmPassword">Confirm New Password</label>
+            <div class="password-input-wrap">
+              <input
+                id="confirmPassword"
+                [type]="showConfirmPassword() ? 'text' : 'password'"
+                formControlName="confirmPassword"
+                autocomplete="new-password"
+                [class.input-invalid]="(changePasswordForm.controls.confirmPassword.invalid || changePasswordForm.hasError('passwordMismatch')) && changePasswordForm.controls.confirmPassword.touched"
+              />
+              <button
+                type="button"
+                class="password-toggle-btn"
+                (click)="showConfirmPassword.update(v => !v)"
+              >
+                {{ showConfirmPassword() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            @if (changePasswordForm.controls.confirmPassword.invalid && changePasswordForm.controls.confirmPassword.touched) {
+              <span class="field-error">Confirmation password is required.</span>
+            } @else if (changePasswordForm.hasError('passwordMismatch') && changePasswordForm.controls.confirmPassword.touched) {
+              <span class="field-error">New password and confirmation password do not match.</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="isChangingPassword()"
+          >
+            {{ isChangingPassword() ? 'Updating Password...' : 'Update Password' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+</div>

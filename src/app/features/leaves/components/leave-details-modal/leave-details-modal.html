@@ -1,0 +1,86 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="onClose()">
+    <section
+      class="modal-card modal-card-wide"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shared-leave-details-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-header">
+        <div>
+          <h3 id="shared-leave-details-title">Leave Request Details</h3>
+          <p class="modal-subtitle">Employee assignment, leave period, and review status</p>
+        </div>
+        <button type="button" class="modal-close" (click)="onClose()" aria-label="Close details">
+          ×
+        </button>
+      </div>
+
+      @if (isLoading()) {
+        <div class="state-card inline-state" role="status">
+          <div class="spinner" aria-hidden="true"></div>
+          <span>Loading leave details...</span>
+        </div>
+      } @else if (errorMessage(); as error) {
+        <div class="error-card" role="alert">
+          <p>{{ error }}</p>
+          <button type="button" class="btn-secondary" (click)="onClose()">Close</button>
+        </div>
+      } @else if (leave(); as item) {
+        <div class="details-summary-top">
+          <div>
+            <span class="leave-type-heading">{{ formatType(item.leaveType) }}</span>
+            <p class="leave-dates-range">
+              {{ item.startDate | date: 'mediumDate' }} &ndash; {{ item.endDate | date: 'mediumDate' }}
+            </p>
+          </div>
+          <span class="status-badge" [class]="getStatusClass(item.status)">
+            {{ formatStatus(item.status) }}
+          </span>
+        </div>
+
+        <dl class="details-grid">
+          <div>
+            <dt>Employee</dt>
+            <dd>{{ item.employeeName || '—' }} ({{ item.employeeCode || '—' }})</dd>
+          </div>
+          <div>
+            <dt>Department &amp; Designation</dt>
+            <dd>{{ item.departmentName || '—' }} · {{ item.designationTitle || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Total Days</dt>
+            <dd>{{ item.totalDays }} {{ item.totalDays === 1 ? 'day' : 'days' }}</dd>
+          </div>
+          <div>
+            <dt>Applied Date</dt>
+            <dd>{{ item.appliedAt | date: 'medium' }}</dd>
+          </div>
+          <div class="details-full">
+            <dt>Reason</dt>
+            <dd class="reason-text">{{ item.reason }}</dd>
+          </div>
+          <div>
+            <dt>Reviewed By</dt>
+            <dd>{{ item.reviewerName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Review Date</dt>
+            <dd>{{ item.reviewedAt ? (item.reviewedAt | date: 'medium') : '—' }}</dd>
+          </div>
+          @if (item.reviewerComments) {
+            <div class="details-full">
+              <dt>Reviewer Comments</dt>
+              <dd class="reason-text">{{ item.reviewerComments }}</dd>
+            </div>
+          }
+        </dl>
+
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" (click)="onClose()">Close</button>
+        </div>
+      }
+    </section>
+  </div>
+}

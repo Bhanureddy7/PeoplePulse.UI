@@ -1,0 +1,116 @@
+<div class="form-page">
+  <div class="page-header">
+    <div>
+      <h2>{{ isEditMode() ? 'Edit Department' : 'Add Department' }}</h2>
+      <p class="page-subtitle">
+        {{ isEditMode() ? 'Update department name, code, and status' : 'Create a new organizational department' }}
+      </p>
+    </div>
+
+    <a
+      [routerLink]="isEditMode() ? ['/departments', departmentId()] : ['/departments']"
+      class="btn-secondary"
+    >
+      Cancel
+    </a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading department...</span>
+    </div>
+  } @else if (loadErrorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <a routerLink="/departments" class="btn-secondary">Back to Departments</a>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="form-card">
+      @if (submitErrorMessage(); as error) {
+        <div class="alert-error" role="alert">{{ error }}</div>
+      }
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="name">Department Name *</label>
+          <input
+            id="name"
+            type="text"
+            formControlName="name"
+            placeholder="Engineering"
+            [class.input-invalid]="isFieldInvalid('name')"
+          />
+          @if (isFieldInvalid('name')) {
+            <span class="field-error">
+              @if (form.controls.name.hasError('required')) {
+                Department name is required.
+              } @else if (form.controls.name.hasError('maxlength')) {
+                Department name cannot exceed 100 characters.
+              }
+            </span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="code">Department Code *</label>
+          <input
+            id="code"
+            type="text"
+            formControlName="code"
+            placeholder="ENG"
+            [class.input-invalid]="isFieldInvalid('code')"
+          />
+          @if (isFieldInvalid('code')) {
+            <span class="field-error">
+              @if (form.controls.code.hasError('required')) {
+                Department code is required.
+              } @else if (form.controls.code.hasError('maxlength')) {
+                Department code cannot exceed 20 characters.
+              }
+            </span>
+          }
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="description">Description</label>
+          <textarea
+            id="description"
+            rows="3"
+            formControlName="description"
+            placeholder="Optional description of department responsibilities..."
+            [class.input-invalid]="isFieldInvalid('description')"
+          ></textarea>
+          @if (isFieldInvalid('description')) {
+            <span class="field-error">Description cannot exceed 500 characters.</span>
+          }
+        </div>
+
+        <div class="form-field form-field-full">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="isActive" />
+            <span>Active Department</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a
+          [routerLink]="isEditMode() ? ['/departments', departmentId()] : ['/departments']"
+          class="btn-secondary"
+        >
+          Cancel
+        </a>
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting()">
+          {{
+            isSubmitting()
+              ? 'Saving...'
+              : isEditMode()
+                ? 'Update Department'
+                : 'Create Department'
+          }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

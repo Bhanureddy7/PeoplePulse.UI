@@ -1,0 +1,12 @@
+.details-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 920px;
+}
+
+.profile-top h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1.25rem;
+  color: #0f172a;
+}

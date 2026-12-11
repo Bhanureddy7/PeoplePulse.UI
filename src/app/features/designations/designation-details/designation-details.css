@@ -1,0 +1,24 @@
+.details-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 920px;
+}
+
+.pill-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.profile-top h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1.25rem;
+  color: #0f172a;
+}
+
+.truncate-note {
+  margin: 0.75rem 0 0;
+  color: #64748b;
+  font-size: 0.8125rem;
+}

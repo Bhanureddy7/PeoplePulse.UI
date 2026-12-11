@@ -1,0 +1,192 @@
+<div class="app-shell">
+  @if (isSidebarOpen()) {
+    <div class="sidebar-backdrop" (click)="closeSidebar()" aria-hidden="true"></div>
+  }
+
+  <aside
+    id="app-sidebar"
+    class="sidebar"
+    [class.sidebar-open]="isSidebarOpen()"
+    aria-label="Primary navigation"
+  >
+    <div class="sidebar-brand">
+      <span class="brand-badge" aria-hidden="true">EMS</span>
+      <div class="brand-text">
+        <span class="brand-name">EMS Portal</span>
+        <span class="brand-sub">{{ workspaceSubtitle() }}</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      @for (item of navItems(); track item.label) {
+        <a
+          class="nav-link"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          (click)="closeSidebar()"
+        >
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <button
+        type="button"
+        class="sidebar-logout"
+        [disabled]="isLoggingOut()"
+        (click)="onLogout()"
+      >
+        {{ isLoggingOut() ? 'Signing out...' : 'Logout' }}
+      </button>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="top-header">
+      <div class="header-left">
+        <button
+          type="button"
+          class="menu-toggle"
+          (click)="toggleSidebar()"
+          aria-controls="app-sidebar"
+          [attr.aria-expanded]="isSidebarOpen()"
+          aria-label="Toggle navigation menu"
+        >
+          <span class="menu-bar"></span>
+          <span class="menu-bar"></span>
+          <span class="menu-bar"></span>
+        </button>
+        <h1 class="app-title">Employee Management System</h1>
+      </div>
+
+      <div class="header-right">
+        @if (currentUser(); as user) {
+          <div class="profile-menu-container">
+            <button
+              type="button"
+              class="profile-trigger"
+              (click)="toggleProfileMenu()"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="isProfileMenuOpen()"
+            >
+              <span class="profile-avatar" aria-hidden="true">{{ profileInitials() }}</span>
+              <span class="profile-trigger-text">
+                <span class="user-name">{{ user.username }}</span>
+                <span class="user-role">{{ primaryRole() ?? userRoleLabel() }}</span>
+              </span>
+              <svg
+                class="chevron-icon"
+                [class.chevron-open]="isProfileMenuOpen()"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </button>
+
+            @if (isProfileMenuOpen()) {
+              <div class="profile-dropdown" role="menu" aria-label="Account profile menu">
+                <div class="dropdown-header">
+                  <span class="dropdown-avatar" aria-hidden="true">{{ profileInitials() }}</span>
+                  <div class="dropdown-identity">
+                    <strong>{{ profileDisplayName() }}</strong>
+                    <span>{{ user.email }}</span>
+                    <div class="dropdown-roles">
+                      @for (role of user.roles; track role) {
+                        <span class="role-chip">{{ role }}</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="dropdown-details">
+                  <div class="detail-row">
+                    <span class="detail-label">Logged-in Role</span>
+                    <span class="detail-value">{{ userRoleLabel() }}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">Username</span>
+                    <span class="detail-value">{{ user.username }}</span>
+                  </div>
+
+                  @if (isLoadingProfile()) {
+                    <div class="detail-row">
+                      <span class="detail-label">Employee Details</span>
+                      <span class="detail-value">Loading...</span>
+                    </div>
+                  } @else if (linkedEmployee(); as emp) {
+                    <div class="detail-row">
+                      <span class="detail-label">Employee Code</span>
+                      <span class="detail-value">{{ emp.employeeCode }}</span>
+                    </div>
+                    <div class="detail-row">
+                      <span class="detail-label">Department</span>
+                      <span class="detail-value">{{ emp.departmentName || '—' }}</span>
+                    </div>
+                    <div class="detail-row">
+                      <span class="detail-label">Designation</span>
+                      <span class="detail-value">{{ emp.designationTitle || '—' }}</span>
+                    </div>
+                    <div class="detail-row">
+                      <span class="detail-label">Status</span>
+                      <span class="status-badge" [class]="getStatusClass(emp.status)">
+                        {{ formatStatus(emp.status) }}
+                      </span>
+                    </div>
+                  } @else {
+                    <div class="detail-row">
+                      <span class="detail-label">Account Type</span>
+                      <span class="detail-value">System Account</span>
+                    </div>
+                  }
+                </div>
+
+                <div class="dropdown-actions">
+                  <a
+                    routerLink="/settings"
+                    class="dropdown-link"
+                    role="menuitem"
+                    (click)="closeProfileMenu()"
+                  >
+                    Profile &amp; Settings
+                  </a>
+
+                  @if (user.employeeId) {
+                    <a
+                      [routerLink]="['/employees', user.employeeId]"
+                      class="dropdown-link"
+                      role="menuitem"
+                      (click)="closeProfileMenu()"
+                    >
+                      My Employee Profile
+                    </a>
+                  }
+
+                  <button
+                    type="button"
+                    class="dropdown-signout"
+                    role="menuitem"
+                    [disabled]="isLoggingOut()"
+                    (click)="onLogout()"
+                  >
+                    {{ isLoggingOut() ? 'Signing out...' : 'Sign Out' }}
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </header>
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

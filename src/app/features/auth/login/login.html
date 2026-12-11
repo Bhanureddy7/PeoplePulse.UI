@@ -1,0 +1,67 @@
+<main class="login-page">
+  <section class="login-card" aria-labelledby="login-heading">
+    <header class="login-header">
+      <div class="brand-badge" aria-hidden="true">EMS</div>
+      <h1 id="login-heading">Employee Management</h1>
+      <p class="subtitle">Sign in to access your workspace</p>
+    </header>
+
+    @if (errorMessage(); as error) {
+      <div class="alert-error" role="alert">
+        {{ error }}
+      </div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate class="login-form">
+      <div class="form-field">
+        <label for="usernameOrEmail">Username or Email</label>
+        <input
+          id="usernameOrEmail"
+          type="text"
+          formControlName="usernameOrEmail"
+          autocomplete="username"
+          placeholder="admin or admin@example.com"
+          [class.input-invalid]="isFieldInvalid('usernameOrEmail')"
+        />
+        @if (isFieldInvalid('usernameOrEmail')) {
+          <span class="field-error">
+            @if (loginForm.controls.usernameOrEmail.hasError('required')) {
+              Username or email is required.
+            } @else if (loginForm.controls.usernameOrEmail.hasError('maxlength')) {
+              Username or email cannot exceed 256 characters.
+            }
+          </span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="password">Password</label>
+        <div class="password-wrapper">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="Enter your password"
+            [class.input-invalid]="isFieldInvalid('password')"
+          />
+          <button
+            type="button"
+            class="toggle-password"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        @if (isFieldInvalid('password')) {
+          <span class="field-error">Password is required.</span>
+        }
+      </div>
+
+      <button type="submit" class="submit-button" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Signing in...' : 'Sign In' }}
+      </button>
+    </form>
+  </section>
+</main>

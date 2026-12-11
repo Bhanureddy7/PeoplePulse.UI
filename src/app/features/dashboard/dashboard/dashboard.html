@@ -1,0 +1,71 @@
+<div class="dashboard">
+  <div class="page-header">
+    <div>
+      <div class="title-row">
+        <h2>Welcome back, {{ displayName() }}!</h2>
+        @if (dashboardRole(); as role) {
+          <span class="role-pill">{{ role }}</span>
+        }
+      </div>
+      <p class="page-subtitle">{{ pageSubtitle() }}</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      [disabled]="isLoading()"
+      (click)="loadDashboard()"
+    >
+      {{ isLoading() ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+
+  @if (isLoading() && !hasLoadedData()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading dashboard metrics...</span>
+    </div>
+  } @else if (errorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      @if (dashboardRole()) {
+        <button type="button" class="btn-secondary" (click)="loadDashboard()">Try Again</button>
+      }
+    </div>
+  } @else {
+    @switch (dashboardRole()) {
+      @case ('Admin') {
+        @if (summary(); as stats) {
+          <app-admin-dashboard
+            [summary]="stats"
+            [departmentSummary]="departmentSummary()"
+            [designationSummary]="designationSummary()"
+            [recentHires]="recentHires()"
+          />
+        }
+      }
+
+      @case ('HR') {
+        @if (summary(); as stats) {
+          <app-hr-dashboard
+            [summary]="stats"
+            [departmentSummary]="departmentSummary()"
+            [recentHires]="recentHires()"
+          />
+        }
+      }
+
+      @case ('Manager') {
+        @if (managerDashboard(); as team) {
+          <app-manager-dashboard [dashboard]="team" />
+        }
+      }
+
+      @case ('Employee') {
+        @if (employeeDashboard(); as employeeData) {
+          <app-employee-dashboard [dashboard]="employeeData" />
+        }
+      }
+    }
+  }
+</div>

@@ -1,0 +1,167 @@
+<div class="dashboard-section">
+  <section class="kpi-grid kpi-grid-4" aria-label="HR workforce key metrics">
+    <article class="kpi-pastel kpi-tone-blue">
+      <div class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-label">Total Employees</span>
+        <strong class="kpi-value">{{ summary().totalEmployees }}</strong>
+        <span class="kpi-meta">{{ summary().totalDepartments }} departments</span>
+      </div>
+    </article>
+
+    <article class="kpi-pastel kpi-tone-green">
+      <div class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="8.5" cy="7" r="4" />
+          <line x1="20" y1="8" x2="20" y2="14" />
+          <line x1="23" y1="11" x2="17" y2="11" />
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-label">New Joiners</span>
+        <strong class="kpi-value">{{ summary().newJoinersCount }}</strong>
+        <span class="kpi-meta">Joined in last 30 days</span>
+      </div>
+    </article>
+
+    <article class="kpi-pastel kpi-tone-purple">
+      <div class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-label">Active Employees</span>
+        <strong class="kpi-value">{{ summary().activeEmployees }}</strong>
+        <span class="kpi-meta">{{ activeSharePercent() }}% active rate</span>
+      </div>
+    </article>
+
+    <article class="kpi-pastel kpi-tone-orange">
+      <div class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <span class="kpi-label">On Leave</span>
+        <strong class="kpi-value">{{ summary().onLeaveEmployees }}</strong>
+        <span class="kpi-meta">{{ summary().inactiveEmployees }} inactive</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="hr-panels-grid">
+    <article class="panel-card-modern">
+      <header class="panel-header-modern">
+        <h3>Employees by Department</h3>
+        <span class="panel-badge">{{ departmentSummary().length }}</span>
+      </header>
+
+      @if (departmentSummary().length === 0) {
+        <p class="empty-state">No department distribution data available.</p>
+      } @else {
+        <div class="donut-layout">
+          <div
+            class="donut-ring"
+            [style.background]="departmentDonutGradient()"
+            role="img"
+            [attr.aria-label]="'Employees by department totaling ' + departmentTotal()"
+          >
+            <div class="donut-hole">
+              <strong class="donut-total">{{ departmentTotal() }}</strong>
+              <span class="donut-caption">Total</span>
+            </div>
+          </div>
+
+          <ul class="legend-list">
+            @for (segment of departmentSegments(); track segment.label) {
+              <li class="legend-item">
+                <span class="legend-label-wrap">
+                  <span class="legend-dot" [style.background]="segment.color"></span>
+                  <span class="legend-name" [title]="segment.label">{{ segment.label }}</span>
+                </span>
+                <span class="legend-count">{{ segment.count }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </article>
+
+    <article class="panel-card-modern">
+      <header class="panel-header-modern">
+        <h3>Recent Hires</h3>
+        <a routerLink="/employees" class="view-all-link">View All &rarr;</a>
+      </header>
+
+      @if (recentHires().length === 0) {
+        <p class="empty-state">No recent hires found.</p>
+      } @else {
+        <ul class="people-list">
+          @for (emp of recentHires(); track emp.id) {
+            <li class="person-row">
+              <div class="person-main">
+                <span class="avatar-circle" aria-hidden="true">{{ getInitials(emp.employeeName) }}</span>
+                <div class="person-text">
+                  <a [routerLink]="['/employees', emp.id]" class="person-name">
+                    {{ emp.employeeName }}
+                  </a>
+                  <span class="person-sub">{{ emp.designationTitle }} · {{ emp.departmentName }}</span>
+                </div>
+              </div>
+              <span class="person-date">{{ emp.dateOfJoining | date: 'mediumDate' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </article>
+
+    <article class="panel-card-modern">
+      <header class="panel-header-modern">
+        <h3>Employee Status Overview</h3>
+        <span class="panel-badge">{{ summary().totalEmployees }}</span>
+      </header>
+
+      @if (summary().totalEmployees === 0) {
+        <p class="empty-state">No employee status records available.</p>
+      } @else {
+        <div class="donut-layout">
+          <div
+            class="donut-ring"
+            [style.background]="statusDonutGradient()"
+            role="img"
+            [attr.aria-label]="activeSharePercent() + '% active employees'"
+          >
+            <div class="donut-hole">
+              <strong class="donut-total">{{ activeSharePercent() }}%</strong>
+              <span class="donut-caption">Active</span>
+            </div>
+          </div>
+
+          <ul class="legend-list">
+            @for (segment of statusSegments(); track segment.label) {
+              <li class="legend-item">
+                <span class="legend-label-wrap">
+                  <span class="legend-dot" [style.background]="segment.color"></span>
+                  <span class="legend-name">{{ segment.label }}</span>
+                </span>
+                <span class="legend-count">{{ segment.count }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </article>
+  </section>
+</div>

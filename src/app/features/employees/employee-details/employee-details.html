@@ -1,0 +1,133 @@
+<div class="details-page">
+  <div class="page-header">
+    <div>
+      <h2>Employee Details</h2>
+      <p class="page-subtitle">Profile, organizational assignment, and reporting line</p>
+    </div>
+
+    <div class="header-actions">
+      @if (canViewManagementDetails()) {
+        <a routerLink="/employees" class="btn-secondary">Back to Employees</a>
+      } @else {
+        <a routerLink="/dashboard" class="btn-secondary">Back to Dashboard</a>
+      }
+      @if (canManage() && employee(); as emp) {
+        <a [routerLink]="['/employees', emp.id, 'edit']" class="btn-primary">Edit</a>
+        <button type="button" class="btn-danger" (click)="openDeleteDialog()">Delete</button>
+      }
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading employee profile...</span>
+    </div>
+  } @else if (errorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      @if (canViewManagementDetails()) {
+        <a routerLink="/employees" class="btn-secondary">Return to List</a>
+      } @else {
+        <a routerLink="/dashboard" class="btn-secondary">Return to Dashboard</a>
+      }
+    </div>
+  } @else if (employee(); as emp) {
+    <section class="profile-card">
+      <div class="profile-top">
+        <div>
+          <span class="code-pill">{{ emp.employeeCode }}</span>
+          <h3>{{ emp.firstName }} {{ emp.lastName }}</h3>
+          <p class="profile-role">
+            {{ emp.designationTitle || 'No Designation' }} · {{ emp.departmentName || 'No Department' }}
+          </p>
+        </div>
+
+        <span class="status-badge" [class]="getStatusClass(emp.status)">
+          {{ formatStatus(emp.status) }}
+        </span>
+      </div>
+
+      <dl class="details-grid">
+        <div>
+          <dt>Work Email</dt>
+          <dd>{{ emp.workEmail }}</dd>
+        </div>
+        <div>
+          <dt>Phone Number</dt>
+          <dd>{{ emp.phoneNumber || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Department</dt>
+          <dd>{{ emp.departmentName || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Designation</dt>
+          <dd>{{ emp.designationTitle || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Manager</dt>
+          <dd>
+            @if (emp.managerId && emp.managerName) {
+              @if (canViewManagementDetails()) {
+                <a [routerLink]="['/employees', emp.managerId]" class="inline-link">
+                  {{ emp.managerName }}
+                </a>
+              } @else {
+                {{ emp.managerName }}
+              }
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Date of Joining</dt>
+          <dd>{{ emp.dateOfJoining | date: 'mediumDate' }}</dd>
+        </div>
+        <div>
+          <dt>Date of Birth</dt>
+          <dd>{{ emp.dateOfBirth ? (emp.dateOfBirth | date: 'mediumDate') : '—' }}</dd>
+        </div>
+        <div>
+          <dt>Created At</dt>
+          <dd>{{ emp.createdAt | date: 'medium' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    @if (canViewManagementDetails()) {
+      <section class="profile-card">
+        <h3 class="section-title">Direct Reports ({{ directReports().length }})</h3>
+
+        @if (directReports().length === 0) {
+          <p class="empty-state">No employees report directly to this employee.</p>
+        } @else {
+          <ul class="reports-list">
+            @for (report of directReports(); track report.id) {
+              <li>
+                <a [routerLink]="['/employees', report.id]" class="inline-link">
+                  {{ report.firstName }} {{ report.lastName }}
+                </a>
+                <span class="report-meta">
+                  {{ report.employeeCode }} · {{ report.designationTitle || '—' }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+
+  <app-confirm-dialog
+    [isOpen]="isDeleteDialogOpen()"
+    title="Delete Employee"
+    [message]="deleteConfirmationMessage()"
+    confirmLabel="Delete"
+    [isProcessing]="isDeleting()"
+    [errorMessage]="deleteErrorMessage()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteDialog()"
+  />
+</div>

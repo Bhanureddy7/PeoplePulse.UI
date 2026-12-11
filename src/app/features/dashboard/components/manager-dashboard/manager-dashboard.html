@@ -1,0 +1,165 @@
+<div class="dashboard-section">
+  @if (!dashboard().hasLinkedEmployee) {
+    <section class="panel-card-modern info-panel" role="status">
+      <h3>Employee Profile Not Linked</h3>
+      <p class="empty-state">
+        Your user account is not currently linked to an employee record, so direct team metrics are unavailable.
+      </p>
+    </section>
+  } @else {
+    <section class="kpi-grid kpi-grid-3" aria-label="Manager team metrics">
+      <article class="kpi-pastel kpi-tone-blue">
+        <div class="kpi-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">My Team Size</span>
+          <strong class="kpi-value">{{ dashboard().teamSize }}</strong>
+          <span class="kpi-meta">Direct reports</span>
+        </div>
+      </article>
+
+      <article class="kpi-pastel kpi-tone-green">
+        <div class="kpi-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Active Team</span>
+          <strong class="kpi-value">{{ dashboard().activeTeamMembers }}</strong>
+          <span class="kpi-meta">Currently active</span>
+        </div>
+      </article>
+
+      <article class="kpi-pastel kpi-tone-orange">
+        <div class="kpi-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">On Leave</span>
+          <strong class="kpi-value">{{ dashboard().onLeaveTeamMembers }}</strong>
+          <span class="kpi-meta">{{ dashboard().inactiveTeamMembers }} inactive</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="manager-panels-grid">
+      <article class="panel-card-modern">
+        <header class="panel-header-modern">
+          <h3>My Team Members</h3>
+          <a routerLink="/employees" class="view-all-link">View All &rarr;</a>
+        </header>
+
+        @if (dashboard().teamMembers.length === 0) {
+          <p class="empty-state">No direct reports assigned yet.</p>
+        } @else {
+          <ul class="people-list">
+            @for (member of dashboard().teamMembers; track member.id) {
+              <li class="person-row">
+                <div class="person-main">
+                  <span class="avatar-circle" aria-hidden="true">{{ getInitials(member.employeeName) }}</span>
+                  <div class="person-text">
+                    <a [routerLink]="['/employees', member.id]" class="person-name">
+                      {{ member.employeeName }}
+                    </a>
+                    <span class="person-sub">{{ member.designationTitle }} · {{ member.departmentName }}</span>
+                  </div>
+                </div>
+                <span class="status-badge" [class]="getStatusClass(member.status)">
+                  {{ formatStatus(member.status) }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </article>
+
+      <article class="panel-card-modern">
+        <header class="panel-header-modern">
+          <h3>Team Summary</h3>
+          <span class="panel-badge">{{ dashboard().teamSize }}</span>
+        </header>
+
+        @if (dashboard().teamSize === 0) {
+          <p class="empty-state">No team members to summarize yet.</p>
+        } @else {
+          <div class="donut-layout">
+            <div
+              class="donut-ring"
+              [style.background]="teamDonutGradient()"
+              role="img"
+              [attr.aria-label]="'Team summary across ' + dashboard().teamSize + ' direct reports'"
+            >
+              <div class="donut-hole">
+                <strong class="donut-total">{{ dashboard().teamSize }}</strong>
+                <span class="donut-caption">Team</span>
+              </div>
+            </div>
+
+            <ul class="legend-list">
+              @for (segment of statusSegments(); track segment.label) {
+                <li class="legend-item">
+                  <span class="legend-label-wrap">
+                    <span class="legend-dot" [style.background]="segment.color"></span>
+                    <span class="legend-name">{{ segment.label }}</span>
+                  </span>
+                  <span class="legend-count">{{ segment.count }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </article>
+    </section>
+
+    <article class="panel-card-modern">
+      <header class="panel-header-modern">
+        <h3>Recent Team Joiners</h3>
+        <span class="panel-badge">Latest {{ dashboard().recentTeamJoiners.length }}</span>
+      </header>
+
+      @if (dashboard().recentTeamJoiners.length === 0) {
+        <p class="empty-state">No recent team joiners found.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Employee Name</th>
+                <th>Department</th>
+                <th>Designation</th>
+                <th>Date Joined</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of dashboard().recentTeamJoiners; track emp.id) {
+                <tr>
+                  <td><span class="code-pill">{{ emp.employeeCode }}</span></td>
+                  <td>
+                    <a [routerLink]="['/employees', emp.id]" class="inline-link">
+                      {{ emp.employeeName }}
+                    </a>
+                  </td>
+                  <td>{{ emp.departmentName }}</td>
+                  <td>{{ emp.designationTitle }}</td>
+                  <td>{{ emp.dateOfJoining | date: 'mediumDate' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </article>
+  }
+</div>

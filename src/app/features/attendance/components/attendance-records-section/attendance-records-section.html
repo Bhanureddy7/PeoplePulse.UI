@@ -1,0 +1,269 @@
+<section class="filters-card" aria-label="Filter attendance records">
+  <div class="attendance-filters-grid">
+    <div class="filter-group filter-search">
+      <label [for]="idPrefix() + '-search'">Search Employee</label>
+      <input
+        [id]="idPrefix() + '-search'"
+        type="search"
+        placeholder="Employee name or code..."
+        [value]="search()"
+        (input)="searchChanged.emit($any($event.target).value)"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label [for]="idPrefix() + '-status'">Status</label>
+      <select
+        [id]="idPrefix() + '-status'"
+        [value]="selectedStatus() ?? ''"
+        (change)="statusChanged.emit($any($event.target).value)"
+      >
+        <option value="">All Statuses</option>
+        @for (opt of statusOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label [for]="idPrefix() + '-dept'">Department</label>
+      <select
+        [id]="idPrefix() + '-dept'"
+        [value]="selectedDepartmentId() ?? ''"
+        (change)="departmentChanged.emit($any($event.target).value)"
+      >
+        <option value="">All Departments</option>
+        @for (dept of departments(); track dept.id) {
+          <option [value]="dept.id">{{ dept.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label [for]="idPrefix() + '-from'">From Date</label>
+      <input
+        [id]="idPrefix() + '-from'"
+        type="date"
+        [value]="fromDate() ?? ''"
+        (change)="fromDateChanged.emit($any($event.target).value)"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label [for]="idPrefix() + '-to'">To Date</label>
+      <input
+        [id]="idPrefix() + '-to'"
+        type="date"
+        [value]="toDate() ?? ''"
+        (change)="toDateChanged.emit($any($event.target).value)"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label [for]="idPrefix() + '-sort-by'">Sort By</label>
+      <select
+        [id]="idPrefix() + '-sort-by'"
+        [value]="sortBy()"
+        (change)="sortByChanged.emit($any($event.target).value)"
+      >
+        @for (opt of sortFieldOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label [for]="idPrefix() + '-sort-direction'">Order</label>
+      <select
+        [id]="idPrefix() + '-sort-direction'"
+        [value]="sortDirection()"
+        (change)="sortDirectionChanged.emit($any($event.target).value)"
+      >
+        <option value="desc">Newest / Highest First</option>
+        <option value="asc">Oldest / Lowest First</option>
+      </select>
+    </div>
+  </div>
+
+  @if (dateRangeError(); as rangeErr) {
+    <p class="range-error" role="alert">{{ rangeErr }}</p>
+  }
+
+  <div class="filters-footer">
+    <button type="button" class="btn-secondary" (click)="filtersReset.emit()">
+      Reset Filters
+    </button>
+  </div>
+</section>
+
+@if (isLoading()) {
+  <div class="state-card" role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <span>{{ loadingMessage() }}</span>
+  </div>
+} @else if (errorMessage(); as error) {
+  <div class="error-card" role="alert">
+    <p>{{ error }}</p>
+    <button type="button" class="btn-secondary" (click)="retryRequested.emit()">Retry</button>
+  </div>
+} @else {
+  <section class="table-card">
+    @if (pagedResult().items.length === 0) {
+      <div class="empty-state">
+        <p>{{ emptyMessage() }}</p>
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-secondary" (click)="filtersReset.emit()">
+            Clear Filters
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  (click)="columnSortToggled.emit('employeeCode')"
+                >
+                  Employee {{ getSortIndicator('employeeCode') }}
+                </button>
+              </th>
+              <th>Department &amp; Designation</th>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  (click)="columnSortToggled.emit('attendanceDate')"
+                >
+                  Attendance Date {{ getSortIndicator('attendanceDate') }}
+                </button>
+              </th>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  (click)="columnSortToggled.emit('checkInAt')"
+                >
+                  Check-In {{ getSortIndicator('checkInAt') }}
+                </button>
+              </th>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  (click)="columnSortToggled.emit('checkOutAt')"
+                >
+                  Check-Out {{ getSortIndicator('checkOutAt') }}
+                </button>
+              </th>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  (click)="columnSortToggled.emit('totalWorkingMinutes')"
+                >
+                  Working Hours {{ getSortIndicator('totalWorkingMinutes') }}
+                </button>
+              </th>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  (click)="columnSortToggled.emit('status')"
+                >
+                  Status {{ getSortIndicator('status') }}
+                </button>
+              </th>
+              <th>Remarks</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (record of pagedResult().items; track record.id) {
+              <tr>
+                <td>
+                  <div class="employee-cell">
+                    <span class="cell-strong">{{ record.employeeName || '—' }}</span>
+                    <span class="employee-sub">{{ record.employeeCode || '—' }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="employee-cell">
+                    <span>{{ record.departmentName || '—' }}</span>
+                    <span class="employee-sub">{{ record.designationTitle || '—' }}</span>
+                  </div>
+                </td>
+                <td>{{ formatDate(record.attendanceDate) }}</td>
+                <td>{{ formatTime(record.checkInAt) }}</td>
+                <td>{{ formatTime(record.checkOutAt) }}</td>
+                <td>{{ formatDuration(record.totalWorkingMinutes) }}</td>
+                <td>
+                  <span class="status-badge" [class]="getStatusClass(record.status)">
+                    {{ formatStatus(record.status) }}
+                  </span>
+                </td>
+                <td class="remarks-cell" [title]="record.remarks || ''">
+                  {{ record.remarks || '—' }}
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="action-btn-link"
+                      (click)="viewDetailsRequested.emit(record.id)"
+                    >
+                      View
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="pagination-bar">
+        <div class="pagination-info">
+          Total: <strong>{{ pagedResult().totalCount }}</strong> record(s) ·
+          Page <strong>{{ pagedResult().pageNumber }}</strong> of
+          <strong>{{ pagedResult().totalPages || 1 }}</strong>
+        </div>
+
+        <div class="pagination-controls">
+          <label class="page-size-label">
+            Rows:
+            <select
+              [value]="pageSize()"
+              (change)="pageSizeChanged.emit($any($event.target).value)"
+              aria-label="Rows per page"
+            >
+              @for (size of pageSizeOptions; track size) {
+                <option [value]="size">{{ size }}</option>
+              }
+            </select>
+          </label>
+
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="!pagedResult().hasPreviousPage"
+            (click)="pageChanged.emit(pagedResult().pageNumber - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="!pagedResult().hasNextPage"
+            (click)="pageChanged.emit(pagedResult().pageNumber + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+}

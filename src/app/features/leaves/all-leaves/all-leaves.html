@@ -1,0 +1,325 @@
+<div class="leaves-page">
+  <div class="page-header">
+    <div>
+      <h2>All Leaves</h2>
+      <p class="page-subtitle">Company-wide leave overview, department analytics, and historical records</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="isLoading() || isLoadingSummary()"
+        (click)="refreshAll()"
+      >
+        {{ isLoading() || isLoadingSummary() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
+  </div>
+
+  @if (summaryErrorMessage(); as sumError) {
+    <div class="error-card" role="alert">
+      <p>{{ sumError }}</p>
+      <button type="button" class="btn-secondary" (click)="refreshAll()">Retry</button>
+    </div>
+  } @else if (summary(); as stats) {
+    <section class="company-summary-grid" aria-label="Company-wide leave statistics">
+      <article class="kpi-card summary-tile tile-blue">
+        <span class="tile-label">Total Requests</span>
+        <strong class="tile-value">{{ stats.total }}</strong>
+      </article>
+
+      <article class="kpi-card summary-tile tile-amber">
+        <span class="tile-label">Pending</span>
+        <strong class="tile-value">{{ stats.pending }}</strong>
+      </article>
+
+      <article class="kpi-card summary-tile tile-green">
+        <span class="tile-label">Approved</span>
+        <strong class="tile-value">{{ stats.approved }}</strong>
+      </article>
+
+      <article class="kpi-card summary-tile tile-red">
+        <span class="tile-label">Rejected</span>
+        <strong class="tile-value">{{ stats.rejected }}</strong>
+      </article>
+
+      <article class="kpi-card summary-tile tile-slate">
+        <span class="tile-label">Cancelled</span>
+        <strong class="tile-value">{{ stats.cancelled }}</strong>
+      </article>
+
+      <article class="kpi-card summary-tile tile-purple">
+        <span class="tile-label">Active On Leave</span>
+        <strong class="tile-value">{{ stats.activeOnLeave }}</strong>
+      </article>
+    </section>
+  }
+
+  <section class="filters-card" aria-label="Filter company leave records">
+    <div class="all-filters-grid">
+      <div class="filter-group filter-search">
+        <label for="all-leave-search">Search Employee</label>
+        <input
+          id="all-leave-search"
+          type="search"
+          placeholder="Employee name or code..."
+          [value]="search()"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="all-leave-status">Status</label>
+        <select
+          id="all-leave-status"
+          [value]="selectedStatus() ?? ''"
+          (change)="onStatusFilterChange($any($event.target).value)"
+        >
+          <option value="">All Statuses</option>
+          @for (opt of statusOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="all-leave-type">Leave Type</label>
+        <select
+          id="all-leave-type"
+          [value]="selectedLeaveType() ?? ''"
+          (change)="onLeaveTypeFilterChange($any($event.target).value)"
+        >
+          <option value="">All Types</option>
+          @for (opt of leaveTypeOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="all-leave-dept">Department</label>
+        <select
+          id="all-leave-dept"
+          [value]="selectedDepartmentId() ?? ''"
+          (change)="onDepartmentFilterChange($any($event.target).value)"
+        >
+          <option value="">All Departments</option>
+          @for (dept of departments(); track dept.id) {
+            <option [value]="dept.id">{{ dept.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="all-leave-from">From Date</label>
+        <input
+          id="all-leave-from"
+          type="date"
+          [value]="fromDate() ?? ''"
+          (change)="onFromDateChange($any($event.target).value)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="all-leave-to">To Date</label>
+        <input
+          id="all-leave-to"
+          type="date"
+          [value]="toDate() ?? ''"
+          (change)="onToDateChange($any($event.target).value)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="all-sort-by">Sort By</label>
+        <select
+          id="all-sort-by"
+          [value]="sortBy()"
+          (change)="onSortFieldChange($any($event.target).value)"
+        >
+          @for (opt of sortFieldOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="all-sort-order">Order</label>
+        <select
+          id="all-sort-order"
+          [value]="sortOrder()"
+          (change)="onSortOrderChange($any($event.target).value)"
+        >
+          <option value="desc">Newest First</option>
+          <option value="asc">Oldest First</option>
+        </select>
+      </div>
+    </div>
+
+    @if (dateRangeError(); as rangeErr) {
+      <p class="range-error" role="alert">{{ rangeErr }}</p>
+    }
+
+    <div class="filters-footer">
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset Filters</button>
+    </div>
+  </section>
+
+  @if (isLoading()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading company leave records...</span>
+    </div>
+  } @else if (errorMessage(); as error) {
+    <div class="error-card" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="btn-secondary" (click)="loadCompanyLeaves()">Retry</button>
+    </div>
+  } @else {
+    <section class="table-card">
+      @if (pagedResult().items.length === 0) {
+        <div class="empty-state">
+          <p>No company leave records match the current filters.</p>
+          @if (
+            search() ||
+            selectedStatus() ||
+            selectedLeaveType() ||
+            selectedDepartmentId() ||
+            fromDate() ||
+            toDate()
+          ) {
+            <button type="button" class="btn-secondary" (click)="resetFilters()">Clear Filters</button>
+          }
+        </div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Department &amp; Designation</th>
+                <th>Leave Type</th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('startDate')">
+                    Start Date {{ getSortIndicator('startDate') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('endDate')">
+                    End Date {{ getSortIndicator('endDate') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('totalDays')">
+                    Days {{ getSortIndicator('totalDays') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('appliedAt')">
+                    Applied Date {{ getSortIndicator('appliedAt') }}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" (click)="toggleColumnSort('status')">
+                    Status {{ getSortIndicator('status') }}
+                  </button>
+                </th>
+                <th>Reviewed By</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (leave of pagedResult().items; track leave.id) {
+                <tr>
+                  <td>
+                    <div class="employee-cell">
+                      <span class="cell-strong">{{ leave.employeeName || '—' }}</span>
+                      <span class="employee-sub">{{ leave.employeeCode || '—' }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="employee-cell">
+                      <span>{{ leave.departmentName || '—' }}</span>
+                      <span class="employee-sub">{{ leave.designationTitle || '—' }}</span>
+                    </div>
+                  </td>
+                  <td>{{ formatType(leave.leaveType) }}</td>
+                  <td>{{ leave.startDate | date: 'mediumDate' }}</td>
+                  <td>{{ leave.endDate | date: 'mediumDate' }}</td>
+                  <td>{{ leave.totalDays }} {{ leave.totalDays === 1 ? 'day' : 'days' }}</td>
+                  <td>{{ leave.appliedAt | date: 'mediumDate' }}</td>
+                  <td>
+                    <span class="status-badge" [class]="getStatusClass(leave.status)">
+                      {{ formatStatus(leave.status) }}
+                    </span>
+                  </td>
+                  <td>{{ leave.reviewerName || '—' }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="action-btn-link"
+                        (click)="openDetailsModal(leave.id)"
+                      >
+                        View
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="pagination-bar">
+          <div class="pagination-info">
+            Total: <strong>{{ pagedResult().totalCount }}</strong> record(s) ·
+            Page <strong>{{ pagedResult().pageNumber }}</strong> of
+            <strong>{{ pagedResult().totalPages || 1 }}</strong>
+          </div>
+
+          <div class="pagination-controls">
+            <label class="page-size-label">
+              Rows:
+              <select
+                [value]="pageSize()"
+                (change)="onPageSizeChange($any($event.target).value)"
+                aria-label="Rows per page"
+              >
+                @for (size of pageSizeOptions; track size) {
+                  <option [value]="size">{{ size }}</option>
+                }
+              </select>
+            </label>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasPreviousPage"
+              (click)="goToPage(pagedResult().pageNumber - 1)"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="!pagedResult().hasNextPage"
+              (click)="goToPage(pagedResult().pageNumber + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </footer>
+      }
+    </section>
+  }
+
+  <app-leave-details-modal
+    [isOpen]="isDetailsOpen()"
+    [isLoading]="isLoadingDetails()"
+    [errorMessage]="detailsErrorMessage()"
+    [leave]="selectedLeave()"
+    (closed)="closeDetailsModal()"
+  />
+</div>

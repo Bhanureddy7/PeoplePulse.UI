@@ -1,0 +1,193 @@
+<div class="dashboard-section">
+  @if (!dashboard().hasLinkedEmployee) {
+    <section class="panel-card-modern info-panel" role="status">
+      <h3>Employee Profile Not Linked</h3>
+      <p class="empty-state">
+        Your user account is not currently linked to an active employee record, so personal workspace details are unavailable.
+      </p>
+      <div class="unlinked-actions">
+        <a routerLink="/settings" class="btn-secondary">View Account Settings</a>
+      </div>
+    </section>
+  } @else {
+    <section class="kpi-grid kpi-grid-3" aria-label="Employee assignment summary">
+      <article class="kpi-pastel kpi-tone-blue">
+        <div class="kpi-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="2" width="16" height="20" rx="2" />
+            <path d="M9 22v-4h6v4" />
+            <path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Department</span>
+          <strong class="summary-text-value" [title]="dashboard().departmentName">
+            {{ dashboard().departmentName || '—' }}
+          </strong>
+          <span class="kpi-meta">Code: {{ dashboard().employeeCode }}</span>
+        </div>
+      </article>
+
+      <article class="kpi-pastel kpi-tone-purple">
+        <div class="kpi-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="7" width="20" height="14" rx="2" />
+            <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Designation</span>
+          <strong class="summary-text-value" [title]="dashboard().designationTitle">
+            {{ dashboard().designationTitle || '—' }}
+          </strong>
+          <span class="kpi-meta">Joined {{ dashboard().dateOfJoining | date: 'mediumDate' }}</span>
+        </div>
+      </article>
+
+      <article class="kpi-pastel kpi-tone-green">
+        <div class="kpi-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">Employment Status</span>
+          <div class="status-value-wrap">
+            <span class="status-badge" [class]="getStatusClass(dashboard().status)">
+              {{ formatStatus(dashboard().status) }}
+            </span>
+          </div>
+          <span class="kpi-meta">
+            Manager: {{ dashboard().managerName || 'Not assigned' }}
+          </span>
+        </div>
+      </article>
+    </section>
+
+    <section class="employee-panels-grid">
+      <article class="panel-card-modern">
+        <header class="panel-header-modern">
+          <h3>My Information</h3>
+          <span class="code-pill">{{ dashboard().employeeCode }}</span>
+        </header>
+
+        <dl class="details-grid">
+          <div>
+            <dt>Employee Code</dt>
+            <dd>{{ dashboard().employeeCode }}</dd>
+          </div>
+          <div>
+            <dt>Full Name</dt>
+            <dd>{{ dashboard().firstName }} {{ dashboard().lastName }}</dd>
+          </div>
+          <div>
+            <dt>Work Email</dt>
+            <dd>{{ dashboard().workEmail }}</dd>
+          </div>
+          <div>
+            <dt>Phone Number</dt>
+            <dd>{{ dashboard().phoneNumber || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Department</dt>
+            <dd>{{ dashboard().departmentName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Designation</dt>
+            <dd>{{ dashboard().designationTitle || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Reporting Manager</dt>
+            <dd>{{ dashboard().managerName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Employment Status</dt>
+            <dd>
+              <span class="status-badge" [class]="getStatusClass(dashboard().status)">
+                {{ formatStatus(dashboard().status) }}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>Date of Joining</dt>
+            <dd>{{ dashboard().dateOfJoining | date: 'mediumDate' }}</dd>
+          </div>
+          <div>
+            <dt>Date of Birth</dt>
+            <dd>{{ dashboard().dateOfBirth ? (dashboard().dateOfBirth | date: 'mediumDate') : '—' }}</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="panel-card-modern">
+        <header class="panel-header-modern">
+          <h3>Quick Links</h3>
+          <span class="panel-badge">Self-Service</span>
+        </header>
+
+        <div class="quick-links-list">
+          <a [routerLink]="['/employees', dashboard().id]" class="quick-link-card">
+            <span class="quick-link-icon tone-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <div class="quick-link-text">
+              <strong>My Profile</strong>
+              <span>View your complete employee profile</span>
+            </div>
+            <span class="quick-link-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+
+          <div class="quick-link-card quick-link-disabled" aria-disabled="true">
+            <span class="quick-link-icon tone-slate" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </span>
+            <div class="quick-link-text">
+              <strong>My Attendance</strong>
+              <span>Daily attendance logs &amp; check-ins</span>
+            </div>
+            <span class="coming-soon-pill">Coming Soon</span>
+          </div>
+
+          <div class="quick-link-card quick-link-disabled" aria-disabled="true">
+            <span class="quick-link-icon tone-slate" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </span>
+            <div class="quick-link-text">
+              <strong>My Leaves</strong>
+              <span>Leave balances &amp; time-off requests</span>
+            </div>
+            <span class="coming-soon-pill">Coming Soon</span>
+          </div>
+
+          <a routerLink="/settings" class="quick-link-card">
+            <span class="quick-link-icon tone-purple" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+                />
+              </svg>
+            </span>
+            <div class="quick-link-text">
+              <strong>Account Settings</strong>
+              <span>Login account &amp; role permissions</span>
+            </div>
+            <span class="quick-link-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </article>
+    </section>
+  }
+</div>
