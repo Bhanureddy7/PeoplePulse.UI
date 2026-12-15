@@ -18,6 +18,7 @@ import {
 import { DepartmentDto } from '../../../core/models/lookup.models';
 import { DepartmentLookup, DepartmentService } from '../../../core/services/department.service';
 import { LeaveService } from '../../../core/services/leave.service';
+import { ReportService } from '../../../core/services/report.service';
 import { extractApiErrorMessage } from '../../../core/utils/api-error.util';
 import {
   LEAVE_SORT_FIELD_OPTIONS,
@@ -35,8 +36,13 @@ import { LeaveDetailsModal } from '../components/leave-details-modal/leave-detai
 })
 export class AllLeaves implements OnInit {
   private readonly leaveService = inject(LeaveService);
+  private readonly reportService = inject(ReportService);
   private readonly departmentService = inject(DepartmentService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected exportCsv(): void {
+    this.reportService.downloadLeavesCsv();
+  }
 
   private readonly searchInput$ = new Subject<{ term: string; immediate?: boolean }>();
   private readonly reloadLeaves$ = new Subject<void>();

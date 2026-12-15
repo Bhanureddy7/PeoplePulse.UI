@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, catchError, switchMap } from 'rxjs';
 import { AttendanceSummary } from '../../../core/models/attendance.models';
 import { AttendanceService } from '../../../core/services/attendance.service';
+import { ReportService } from '../../../core/services/report.service';
 import { extractApiErrorMessage } from '../../../core/utils/api-error.util';
 import { formatAttendanceDate, getKolkataTodayIsoDate } from '../../../core/utils/attendance-ui.util';
 import { AttendanceDetailsModal } from '../components/attendance-details-modal/attendance-details-modal';
@@ -18,7 +19,12 @@ import { AttendanceRecordsSection } from '../components/attendance-records-secti
 })
 export class AllAttendanceComponent implements OnInit {
   private readonly attendanceService = inject(AttendanceService);
+  private readonly reportService = inject(ReportService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected exportCsv(): void {
+    this.reportService.downloadAttendanceCsv();
+  }
 
   private readonly reloadSummary$ = new Subject<void>();
 
