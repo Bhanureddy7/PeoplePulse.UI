@@ -108,6 +108,7 @@ export class AppLayout implements OnInit {
 
       if (hasAnyRole(user, ADMIN_ONLY_ROLES)) {
         managementItems.push({ label: 'Users', route: '/users' });
+        managementItems.push({ label: 'Audit Logs', route: '/audit-logs' });
       }
 
       managementItems.push({ label: 'Settings', route: '/settings' });

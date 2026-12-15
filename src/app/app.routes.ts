@@ -223,6 +223,13 @@ export const routes: Routes = [
         title: 'Edit User - Employee Management'
       },
       {
+        path: 'audit-logs',
+        loadComponent: () => import('./features/audit-logs/audit-logs/audit-logs').then((m) => m.AuditLogsComponent),
+        canActivate: [roleGuard],
+        data: { roles: ADMIN_ONLY_ROLES, fallbackRoute: '/dashboard' },
+        title: 'Audit Logs - Employee Management'
+      },
+      {
         path: 'settings',
         loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
         title: 'Settings - Employee Management'
