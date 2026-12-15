@@ -223,6 +223,18 @@ export const routes: Routes = [
         title: 'Edit User - Employee Management'
       },
       {
+        path: 'payroll',
+        loadComponent: () => import('./features/payroll/payroll-management/payroll-management').then((m) => m.PayrollManagementComponent),
+        canActivate: [roleGuard],
+        data: { roles: WRITE_ROLES, fallbackRoute: '/dashboard' },
+        title: 'Payroll Management - Employee Management'
+      },
+      {
+        path: 'my-payslips',
+        loadComponent: () => import('./features/payroll/my-payslips/my-payslips').then((m) => m.MyPayslipsComponent),
+        title: 'My Payslips - Employee Management'
+      },
+      {
         path: 'audit-logs',
         loadComponent: () => import('./features/audit-logs/audit-logs/audit-logs').then((m) => m.AuditLogsComponent),
         canActivate: [roleGuard],

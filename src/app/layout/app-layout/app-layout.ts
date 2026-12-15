@@ -108,6 +108,7 @@ export class AppLayout implements OnInit {
 
       if (hasAnyRole(user, ADMIN_ONLY_ROLES)) {
         managementItems.push({ label: 'Users', route: '/users' });
+        managementItems.push({ label: 'Payroll', route: '/payroll' });
         managementItems.push({ label: 'Audit Logs', route: '/audit-logs' });
       }
 
@@ -123,6 +124,7 @@ export class AppLayout implements OnInit {
       },
       ...leaveItems,
       ...attendanceItems,
+      { label: 'My Payslips', route: '/my-payslips' },
       { label: 'Settings', route: '/settings' }
     ];
   });
