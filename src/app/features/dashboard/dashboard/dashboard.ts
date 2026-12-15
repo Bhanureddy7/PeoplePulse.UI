@@ -19,6 +19,7 @@ import { AdminDashboard } from '../components/admin-dashboard/admin-dashboard';
 import { EmployeeDashboard } from '../components/employee-dashboard/employee-dashboard';
 import { HrDashboard } from '../components/hr-dashboard/hr-dashboard';
 import { ManagerDashboard } from '../components/manager-dashboard/manager-dashboard';
+import { HolidaysAnnouncementsComponent } from '../components/holidays-announcements/holidays-announcements';
 
 type DashboardLoadResult =
   | { kind: 'overview'; data: DashboardOverview }
@@ -27,7 +28,7 @@ type DashboardLoadResult =
 
 @Component({
   selector: 'app-dashboard',
-  imports: [AdminDashboard, HrDashboard, ManagerDashboard, EmployeeDashboard],
+  imports: [AdminDashboard, HrDashboard, ManagerDashboard, EmployeeDashboard, HolidaysAnnouncementsComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
