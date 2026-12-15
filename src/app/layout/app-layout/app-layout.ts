@@ -19,6 +19,7 @@ import {
   hasManagementAccess,
   resolvePrimaryDashboardRole
 } from '../../core/utils/role.util';
+import { NotificationBellComponent } from '../../shared/components/notification-bell/notification-bell';
 
 interface NavItem {
   label: string;
@@ -27,7 +28,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBellComponent],
   templateUrl: './app-layout.html',
   styleUrl: './app-layout.css'
 })
